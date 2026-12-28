@@ -1,0 +1,10 @@
+December
+
+Статичная фигура в зимней одежде. Форма головы, цвет кожи и пропорции построены по кадрам видео. Точные размеры неизвестны. Пробор, уши, складки ткани и другие частично скрытые детали смоделированы приблизительно.
+
+В сцене Blender нажмите Num 0, чтобы перейти к виду из камеры. В коллекции 08 находятся свет и камеры. Full показывает фигуру, Portrait — лицо и плечи, Reverse — рюкзак. Выберите камеру и нажмите Ctrl + Num 0. Для рендера используйте F12. Текстуры упакованы в сцену.
+
+Файлы GLB предназначены для импорта в Godot 4. Масштаб в метрах. Ступни находятся на уровне пола, персонаж смотрит вдоль +Z. Добавьте освещение. Семь частей модели можно выделять отдельно. Для игры есть упрощённый вариант Lite. Скелета, анимаций и коллизий нет.
+
+Contains adapted landmark connectivity from MediaPipe face_mesh_connections.py. Copyright 2021 The MediaPipe Authors. Licensed under the Apache License, Version 2.0. See LICENSE-MediaPipe.txt. Landmark positions fitted to video, topology extended to the cranium, UV map recalculated, separate eyes and ears added.
+https://github.com/google-ai-edge/mediapipe/blob/master/mediapipe/python/solutions/face_mesh_connections.py
