@@ -1,0 +1,4 @@
+output/
+*.jpg
+*.png
+__pycache__/
