@@ -1,0 +1,5 @@
+.godot/
+*.blend[0-9]*
+**/__pycache__/
+Tools/Plum/*.png
+Tools/Plum/*.npz
