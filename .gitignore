@@ -3,3 +3,7 @@
 **/__pycache__/
 Tools/Plum/*.png
 Tools/Plum/*.npz
+Tools/Entrance/paint/
+Tools/Entrance/comm/
+Tools/Entrance/*.jpg
+Tools/Entrance/*.png
