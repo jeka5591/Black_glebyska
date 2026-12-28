@@ -14,6 +14,8 @@
 
 ### Рендеры
 
+December · [Портрет](Models/December/Portrait.png) · [В полный рост](Models/December/Full.png) · [Со спины](Models/December/Reverse.png)
+
 [Лифт](Models/Lift/Hall.png) · [Комната](Models/Room/Interior.png) · [Дверь](Models/Entrance/Entrance.png) · [Домофон](Models/Entrance/Intercom.png)
 
 Снимок Plum хранится в собственной папке модели. В [Tools](Tools) расположены скрипты для редактирования и повторной сборки.

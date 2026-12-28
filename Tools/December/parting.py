@@ -64,7 +64,8 @@ for s in [-1,1]:
     vv.extend((v+n*float(r),v-(.62*n+.91*m)*float(r),v-(.62*n-.91*m)*float(r)))
     if i:
      for e in range(3):ff.append([a+e-3,a+(e+1)%3-3,a+(e+1)%3,a+e])
- for j,(vv,ff) in enumerate(bundles):mesh('Fine strands',vv,ff,mats[j])
+ for j,(vv,ff) in enumerate(bundles):
+  if vv:mesh('Fine strands',vv,ff,mats[j])
 # soft halo of temple hairs
 for s in [-1,1]:
  vv=[];ff=[]
