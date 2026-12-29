@@ -30,10 +30,10 @@ black=mat('Socket',(10,10,9),.61,.14)
 reader=mat('Bakelite',(28,25,24),.4,.15)
 rim=mat('Abraded edge',(92,86,75),.36,.62)
 nickel=mat('Steel',(134,132,121),.39,.68)
-smoke=mat('Smoked red acrylic',(63,9,13),.227,.19,emit=(.32,.006,.003,.075))
+smoke=mat('Smoked red acrylic',(63,9,13),.227,.19,emit=(.68,.013,.024,.20))
 seg=mat('Idle segments',(79,15,19),.29,.19)
 led=mat('Amber downlight',(255,174,56),.33,.06,emit=(1.,.352,.027,4.8))
-red=mat('Red light pipe',(238,14,9),.22,.04,emit=(1.,.001,.003,13.2))
+red=mat('Red light pipe',(238,14,9),.22,.04,emit=(1.,.001,.011,4.6))
 gasket=mat('Red diffuser',(126,8,7),.27,.1,emit=(1.,.001,.003,.44))
 def geom(name,v,fs,m,uv=None,sm=False):
  me=bpy.data.meshes.new(name)
@@ -76,12 +76,12 @@ def hoodrow(d,xscale,shift,ht):
   row.append((x*xscale,35-62*(1-u)**2.67-4*u**4+shift,d))
  row+=[(69*xscale,ht-3,d),(68*xscale,ht-1,d),(66*xscale,ht,d),(-66*xscale,ht,d),(-68*xscale,ht-1,d),(-69*xscale,ht-3,d)]
  return row
-rows=[hoodrow(14.03,1,-1,132),hoodrow(27,1,-1,132),hoodrow(33,.997,-.91,131.7),hoodrow(35.6,.982,-.51,130.9),hoodrow(36.8,.956,1,129.35)]
+rows=[hoodrow(14.03,1,-1,134),hoodrow(27,1,-1,134),hoodrow(33,.997,-.91,133.7),hoodrow(35.6,.982,-.51,132.9),hoodrow(36.8,.956,1,131.35)]
 loft('Curved visor',rows,main)
-loft('Visor lip',[hoodrow(33.03,.997,-.96,131.75),hoodrow(33.5,.996,-.94,131.69)],rim,False)
-panel('Speaker border',dark,0,81.7,117.1,57.7,4.6,36.4,2.45,1.55)
-panel('Speaker recess',black,0,81.7,110.5,50,2.4,38.44,.78,.42)
-panel('Perforated speaker',grill,0,81.7,108.7,48.21,2.1,39.12,.34,.23,lambda x,z:(.5+x/109,.5+(z-81.7)/48.6))
+loft('Visor lip',[hoodrow(33.03,.997,-.96,133.75),hoodrow(33.5,.996,-.94,133.69)],rim,False)
+panel('Speaker border',dark,0,76.2,117.1,57.7,4.6,36.4,2.45,1.55)
+panel('Speaker recess',black,0,76.2,110.5,50,2.4,38.44,.78,.42)
+panel('Perforated speaker',grill,0,76.2,108.7,48.21,2.1,39.12,.34,.23,lambda x,z:(.5+x/109,.5+(z-76.2)/48.6))
 panel('Display outer trim',rim,19.5,10.8,59,25.9,2.8,14.2,1.28,.6)
 panel('Display inner trim',black,19.5,10.8,58.3,25.1,2.4,14.97,1.2,.65)
 panel('Display lens',smoke,19.5,10.8,55.6,22.55,1.75,16,1.1,.62)
@@ -104,9 +104,32 @@ read('Ring diffuser',gasket,[(17.9,19.03),(17.72,20.78),(17.16,21.57),(13.95,21.
 read('Status light',red,[(17.39,21.26),(17.16,21.75),(16.63,21.96),(14.85,21.96),(14.19,21.82),(13.81,21.3)])
 read('Reader inner seat',black,[(13.84,19.03),(13.84,20.75),(13.52,21.47),(12.48,21.47),(12.38,20.85)])
 read('RFID sensor',reader,[(12.6,19.22),(12.62,20.27),(12.24,21.24),(11.72,21.46),(7,21.77),(1,21.91)],True)
-for x,z,d in [(-61,120,36.8),(61,120,36.8),(-62,-124.9,14.37),(62,-124.9,14.37)]:
+for x,z,d in [(-61,118,36.8),(61,118,36.8),(-62,-124.9,14.37),(62,-124.9,14.37)]:
  disk('Fastener seat',black,x,z,[(3.7,d-.24),(3.68,d+.2),(3.2,d+.51)],True,24)
  disk('Security screw',rim,x,z,[(3.05,d+.29),(2.98,d+.56),(2.55,d+.87),(1.4,d+1.01)],True,24)
  disk('Socket',black,x,z,[(1.36,d+.86),(1.26,d+1.04)],True,6)
  disk('Pin',dark,x,z,[(.41,d+1),(.37,d+1.12)],True,8)
 for j in range(5):disk('Microphone',black,-5+j*2.58,-122.6,[(.875,14.28),(.816,14.405)],True,10)
+# Raised worn lettering on the casting, like the bright bare alloy on the reference.
+logo=mat('Brushed lettering',(207,209,204),.36,.51)
+def emboss(points,holes=[]):
+ from mathutils.geometry import tessellate_polygon
+ from mathutils import Vector
+ loops=[points]+holes
+ pts=[p for loop in loops for p in loop]
+ tris=tessellate_polygon([[Vector((x,z,0)) for x,z in loop]for loop in loops])
+ out=[]
+ for a,b,c in tris:
+  xa,za=pts[a];xb,zb=pts[b];xc,zc=pts[c]
+  out.append([a,b,c] if (xb-xa)*(zc-za)>(zb-za)*(xc-xa) else [c,b,a])
+ geom('Maker mark',[(x,z,36.99)for x,z in pts],out,logo)
+shapes=[
+ ([(.98,.93),(.8,1),(.4,1),(.17,.91),(.04,.74),(0,.5),(.04,.24),(.2,.07),(.4,0),(.8,0),(.99,.08),(.94,.27),(.75,.2),(.44,.2),(.31,.26),(.24,.38),(.24,.62),(.31,.74),(.44,.81),(.75,.81),(.94,.74)],[]),
+ ([(0,1),(.29,1),(.52,.61),(.75,1),(1,1),(.63,.39),(.63,0),(.38,0),(.38,.39)],[]),
+ ([(0,1),(.9,1),(.9,.8),(.24,.8),(.24,.58),(.82,.58),(.82,.37),(.24,.37),(.24,0),(0,0)],[]),
+ ([(0,1),(.63,1),(.81,.95),(.91,.83),(.91,.65),(.84,.55),(.68,.46),(1,0),(.73,0),(.46,.395),(.24,.395),(.24,0),(0,0)], [[(.24,.81),(.24,.585),(.56,.585),(.66,.64),(.66,.76),(.57,.81)]]),
+ ([(-.02,0),(.36,1),(.66,1),(1.05,0),(.78,0),(.7,.19),(.31,.19),(.24,0)], [[(.38,.38),(.64,.38),(.505,.78)]]),
+ ([(0,1),(.25,1),(.25,.205),(.87,.205),(.87,0),(0,0)],[])]
+for i,(poly,cut)in enumerate(shapes):
+ def pointstrip(poly):return [(-43.8+i*15+x*12.6,108.1+z*14.3) for x,z in poly]
+ emboss(pointstrip(poly),[pointstrip(h) for h in cut])
