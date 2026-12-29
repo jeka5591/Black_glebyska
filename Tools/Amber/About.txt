@@ -1,0 +1,10 @@
+Amber
+
+Статичная 3D-модель в зимней куртке и круглых очках. Контуры лица и текстура кожи получены из нескольких кадров видео. Рост и пропорции тела оценены приблизительно, часть лица за чёлкой и кисти под рукавами достроены вручную. Руки опущены. На ногте большого пальца правой руки есть тёмная отметина.
+
+В сцене Blender нажмите Num 0, чтобы перейти к виду из камеры. В коллекции 08 находятся свет и камеры. Full показывает фигуру, Portrait — лицо и плечи, Reverse — рюкзак, Thumb — правую руку. Выберите камеру и нажмите Ctrl + Num 0. Для рендера используйте F12. Текстуры упакованы в сцену.
+
+Файлы GLB предназначены для импорта в Godot 4. Масштаб в метрах. Ступни находятся на уровне пола, персонаж смотрит вдоль +Z. Добавьте освещение. Семь частей модели можно выделять отдельно. Для игры есть упрощённый вариант Lite. Тончайшие волоски, студия и свет остаются в Blender. Скелета, анимаций и коллизий нет.
+
+Contains adapted landmark connectivity from MediaPipe face_mesh_connections.py. Copyright 2021 The MediaPipe Authors. Licensed under the Apache License, Version 2.0. See LICENSE-MediaPipe.txt. Landmark positions fitted to video, topology extended to the cranium, UV map recalculated, separate eyes and ears added.
+https://github.com/google-ai-edge/mediapipe/blob/master/mediapipe/python/solutions/face_mesh_connections.py
