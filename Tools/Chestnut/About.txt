@@ -1,0 +1,11 @@
+Chestnut
+
+Статичная модель в полный рост по семи фотографиям. Форма лица, локоны, тёмная оправа с тремя светлыми вставками, куртка со стёжкой, графитовые брюки и ботинки воссозданы по видимым деталям. Рост, цвет глаз за бликами на стёклах и закрытые волосами участки приблизительны. Поза с опущенными руками. Масштаб в метрах.
+
+Chestnut.blend открывается в Blender 4.3 и новее. Текстуры упакованы. В восьмой коллекции находятся студия, свет и камеры. Full — вся фигура, Portrait — портрет, Profile — профиль, Reverse — со спины, Footwear — обувь, Hands — обе кисти, HandR и HandL — правая и левая кисти крупно. Для смены вида выберите камеру в списке объектов и нажмите Ctrl + Num 0. F12 запускает рендер. Для волос в сцене есть отдельные тонкие волокна и более плотные пряди для игрового экспорта.
+
+Chestnut.glb и Chestnut_Lite.glb предназначены для Godot 4. Используйте один из файлов. Направление взгляда вдоль +Z, вверх направлена ось Y. Геометрия разбита на семь частей. Студия, камеры и отдельные тончайшие волоски в GLB не входят. Добавьте освещение. Скелета, анимаций и коллизий нет.
+
+Contains a modified MediaPipe canonical face mesh and landmark connectivity, Apache License 2.0. Copyright 2020–2021 The MediaPipe Authors. Face coordinates reshaped manually, UVs recalculated, skull extended, eyes and ears added separately. See LICENSE-MediaPipe.txt.
+https://github.com/google-ai-edge/mediapipe/blob/master/mediapipe/modules/face_geometry/data/canonical_face_model.obj
+https://github.com/google-ai-edge/mediapipe/blob/master/mediapipe/python/solutions/face_mesh_connections.py
