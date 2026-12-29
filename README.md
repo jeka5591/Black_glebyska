@@ -15,6 +15,8 @@
 
 ### Рендеры
 
+Amber · [Портрет](Models/Amber/Portrait.png) · [В полный рост](Models/Amber/Full.png) · [Рюкзак](Models/Amber/Reverse.png) · [Отметина на ногте](Models/Amber/Thumb.png)
+
 December · [Портрет](Models/December/Portrait.png) · [В полный рост](Models/December/Full.png) · [Со спины](Models/December/Reverse.png)
 
 [Лифт](Models/Lift/Hall.png) · [Комната](Models/Room/Interior.png) · [Дверь](Models/Entrance/Entrance.png) · [Домофон](Models/Entrance/Intercom.png)

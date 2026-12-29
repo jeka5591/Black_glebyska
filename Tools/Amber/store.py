@@ -47,6 +47,13 @@ for section in list(sc.collection.children):
  bpy.ops.object.select_all(action='DESELECT')
 for material in bpy.data.materials:
  material.use_backface_culling=False
+ if material.name.startswith('Hair / honey ash'):
+  # Blender may treat a height input as an RGB normal texture at export.
+  # Keep the filament colour and the sculpted normals in the glTF asset.
+  tree=material.node_tree
+  bs=tree.nodes.get('Principled BSDF')
+  for link in list(bs.inputs['Normal'].links):tree.links.remove(link)
+  bs.inputs['Anisotropic'].default_value=0
  if material.name.startswith('Lenses'):
   bs=material.node_tree.nodes.get('Principled BSDF')
   bs.inputs['Transmission Weight'].default_value=0
