@@ -29,6 +29,13 @@ for c in list(sc.collection.children):
             weight = np.clip((z - 1.355) / 0.157, 0.0, 1.0)
             z += 0.018 - 0.026 * weight
             x *= 0.981
+        if c.name.startswith("06"):
+            # Ease the concealed back and sides of the waistband under the lower baffles.
+            waist = np.clip((z - 0.709) / 0.056, 0.0, 1.0)
+            waist = waist * waist * (3 - 2 * waist)
+            rear = np.clip((y + 0.009) / 0.078, 0.0, 1.0)
+            x *= 1.0 - 0.094 * waist * np.clip((np.abs(x) - 0.064) / 0.07, 0.0, 1.0)
+            y -= 0.0142 * waist * rear
         if c.name.startswith("07"):
             z += 0.000135
         points.foreach_set(field, a)
