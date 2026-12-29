@@ -24,6 +24,8 @@ December · [Портрет](Models/December/Portrait.png) · [В полный �
 
 [Лифт](Models/Lift/Hall.png) · [Комната](Models/Room/Interior.png) · [Дверь](Models/Entrance/Entrance.png) · [Домофон](Models/Entrance/Intercom.png)
 
+Подъезд · [Крыльцо](Models/Entrance/Porch.png) · [Холл](Models/Entrance/Aisle.png) · [Открытый лифт](Models/Entrance/Connected.png) · [Из кабины](Models/Entrance/Reverse.png) · [Плитка](Models/Entrance/Wear.png) · [Управление в Godot](Models/Entrance/Walk.txt)
+
 Снимок Plum хранится в собственной папке модели. В [Tools](Tools) расположены скрипты для редактирования и повторной сборки.
 
 В репозиторий входят восстановленные версии. Побайтовое совпадение со старыми файлами не проверено. Исходные личные видео не включены.

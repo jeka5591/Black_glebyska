@@ -13,3 +13,17 @@ blender -b Models/Entrance/Entrance.blend --python-exit-code 1 -P Tools/Entrance
 Скрипты генерируют текстуры локально в `comm` и `maps`. Личные видео для повторной сборки не нужны. В `landing.py` задаются размеры холла, плитка и порталы. В `cabin.py` выполняются установка кабины и синхронизация створок. В `light.py` настроены свет и камеры.
 
 Проверки охватывают свободное сечение обоих проходов, перепад порога, упаковку текстур и пересечения створок с неподвижными деталями и друг с другом на каждом из 61 кадров.
+
+Для съёмки отдельных кадров и упаковки проекта Godot выполните из корня репозитория
+
+```sh
+blender -b Models/Entrance/Entrance.blend --python-exit-code 1 -P Tools/Entrance/stills.py -- Reverse Wear Connected
+python Tools/Entrance/package_demo.py --out Entrance_Godot.zip
+```
+
+После распаковки архива можно проверить проход туда и обратно. Замените `demo` на путь к папке с `project.godot`.
+
+```sh
+godot --headless --path demo --import
+godot --headless --path demo --fixed-fps 60 --script "$PWD/Tools/Entrance/verify.gd"
+```
