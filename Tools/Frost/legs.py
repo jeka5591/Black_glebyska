@@ -129,6 +129,16 @@ def build(side):
         return upper(y,t,h,k)
     us=np.linspace(-1,1,41)
     grid('Runner / blue toe guard',[[toe(t,u,h)for t in us]for u,h in [(0,1.2),(.024,1.4),(.05,1.49),(.08,1.51),(.12,1.68),(.18,1.69),(.27,1.73),(.36,1.84),(.49,1.93),(.56,1.87),(.68,1.8),(.77,1.63),(.85,1.55),(.943,1.5),(1,1.37),(1.01,-.4)]],suede,loop=False,flip=side<0)
+    # Turn the suede underneath the welt at the very front of the last.
+    base=np.array([toe(t,0,1.2) for t in us])
+    bottom=base.copy()
+    bottom[:,2]=base[0,2]-.5
+    def nose(h):
+        curve=bottom*(1-h)+h*base
+        curve[:,0]+=side*sin(twist)*.4*sin(h*pi)
+        curve[:,1]-=cos(twist)*.4*sin(h*pi)
+        return curve
+    grid('Runner / closed toe return',[nose(h) for h in (0,.23,.7,1)],suede,loop=False,flip=side<0)
     for q,r in [(.927,.53),(.982,.45)]:
         tube('Runner / suede stitch',[toe(t,q,1.65) for t in us],r,stitch,sides=4)
     for s in [-1,1]:

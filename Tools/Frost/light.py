@@ -37,6 +37,7 @@ camera('Full',(-.192,-3.335,1.44),(.013,.004,.88),1.948,920,1380)
 camera('Reverse',(-1.15,3.376,1.526),(0,.082,.871),1.98,880,1290)
 camera('Profile',(.927,-.466,1.612),(.013,-.009,1.565),.476,950,960)
 camera('Pack',(-.54,2.095,1.31),(.008,.22,1.044),.721,900,1000)
+camera('Footwear',(-.195,-1.03,.333),(0,-.076,.105),.598,880,551)
 def select_camera(name,scale=1):
  sc.camera,w,h=views[name]
  sc.render.resolution_x=int(w*scale);sc.render.resolution_y=int(h*scale)
