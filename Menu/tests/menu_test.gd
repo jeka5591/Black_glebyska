@@ -44,9 +44,8 @@ func _test():
 	print("Canvas ", menu.size, " window ",root.size)
 	check(menu.page == menu.Page.MAIN, "Main menu")
 	check(menu.look == 1 and menu.design == 1, "Default theme and buttons are both Comic")
-	await capture("Default")
 	var started: float = menu.anim_time
-	await process_frame
+	await capture("Default")
 	check(menu.anim_time > started, "Flight is animated")
 	for i in 3:
 		press([KEY_1, KEY_2, KEY_3][i])
