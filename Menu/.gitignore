@@ -4,3 +4,6 @@
 # Embedded textures are extracted by Godot when the GLB is imported.
 location/Entrance_*.jpg
 location/Entrance_*.png
+
+# Local desktop exports
+build/

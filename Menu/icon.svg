@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 256 256">
+  <rect x="3" y="3" width="250" height="250" rx="53" fill="#190f1e"/>
+  <rect x="6" y="5" width="244" height="235" rx="48" fill="#fe375a"/>
+  <g fill="#190f1e">
+    <path d="M75 26h15v15H75zm30 0h15v15h-15zm30 0h15v15h-15zm30 0h15v15h-15zM90 41h15v15H90zm30 0h15v15h-15zm30 0h15v15h-15z"/>
+    <path d="M75 202h15v15H75zm30 0h15v15h-15zm30 0h15v15h-15zm30 0h15v15h-15zM90 187h15v15H90zm30 0h15v15h-15zm30 0h15v15h-15z"/>
+  </g>
+  <g transform="translate(128 122) rotate(-8) skewX(-15) translate(-128 -122)" stroke="#190f1e" stroke-linejoin="round" fill-rule="evenodd">
+    <path fill="#190f1e" stroke-width="12" d="M42 77h48q38 0 38 29q0 17-17 25q17 4 17 26q0 31-37 31H42zM220 118h-33v-6q0-12-10-12t-10 14v36q0 14 11 14t11-14v-3h-14v-23h45v47q-17 20-45 20q-43 0-43-42v-33q0-42 45-42q43 0 43 40z"/>
+    <path fill="#fff8ef" stroke-width="5" d="M36 67h49q38 0 38 29q0 17-17 25q17 4 17 26q0 31-37 31H36zM70 91v19h8q10 0 10-10q0-9-10-9zM70 133v21h8q11 0 11-11q0-10-11-10z"/>
+    <path fill="#ffb2cd" stroke-width="5" d="M215 108h-33v-6q0-12-10-12t-10 14v36q0 14 11 14t11-14v-3h-14v-23h45v47q-17 20-45 20q-43 0-43-42v-33q0-42 45-42q43 0 43 40z"/>
+  </g>
+</svg>
