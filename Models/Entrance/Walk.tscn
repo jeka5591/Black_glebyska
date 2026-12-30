@@ -56,8 +56,8 @@ position = Vector3(0, 0.86, 0)
 [node name="Eye" type="Camera3D" parent="Visitor"]
 position = Vector3(0, 1.555, 0)
 current = true
-near = 0.027
-far = 75.0
+near = 0.074
+far = 28.0
 fov = 69.0
 
 [node name="Hints" type="CanvasLayer" parent="."]

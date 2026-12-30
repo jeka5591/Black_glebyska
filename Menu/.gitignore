@@ -1,5 +1,7 @@
 .godot/
 *.import
+!location/Entrance.glb.import
+!art/*.png.import
 *.uid
 # Embedded textures are extracted by Godot when the GLB is imported.
 location/Entrance_*.jpg

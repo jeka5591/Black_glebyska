@@ -7,7 +7,23 @@ def ray(a,b):
  v=Vector(b)-Vector(a)
  hit,p,n,i,o,T=sc.ray_cast(bpy.context.evaluated_depsgraph_get(),Vector(a),v.normalized(),distance=v.length)
  return (o.name,p) if hit else (None,None)
+def check_closed_lift():
+ # Trace the jambs, the guide channels and the central seal from just behind
+ # the front trim. Include very oblique views up and down along the leaves.
+ center=5.344
+ rays=0
+ for side in (-1,1):
+  for u in (0,.001,.205,.405,.409,.411):
+   for z in (.018,.0195,.022,.49,1.57,1.998,2.002):
+    a=Vector((-.9975-.098,center+side*u,z))
+    for across in (-3,-.6,0,.6,3):
+     for height in (-4,0,3):
+      hit,_=ray(a,a+Vector((-.19,.19*across,.19*height)))
+      assert hit in ('LiftB','LiftBLeft','LiftBRight'),('Gap at second lift',a,across,height,hit)
+      rays+=1
+ print('Closed second lift, blocked sightlines',rays)
 def test():
+ check_closed_lift()
  for frame in [1,31,61]:
   sc.frame_set(frame)
   bpy.context.view_layer.update()

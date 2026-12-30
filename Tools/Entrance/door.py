@@ -60,7 +60,7 @@ def scrap(x,y,z,w,h,ang,m,wear=1,curl=.0008):
   mesh(vt,fs,m,uv)
 scrap(-.408,-.00084,1.854,.134,.076,.058,tag,.71,.0016)
 scrap(-.374,-.00068,1.721,.053,.015,-.04,pale,1.22)
-scrap(-.385,-.00063,1.727,.031,.023,-.54,pale,1.3)
+scrap(-.385,-.00156,1.727,.031,.023,-.54,pale,1.3)
 # Inner side | exit button, wiring and patch plates.
 with local(-.382,.052,0,pi):
  box((0,-.011,1.45),(.189,.026,.338),frame,.0062)
@@ -81,7 +81,7 @@ part('Leaf',hinge)
 gx,gz=.222,1.508
 slab(-.181,.639,leafmat,(gx,gz,.232,.449))
 scrap(-.066,-.00071,1.789,.13,.048,.082,printed,.71,.0017)
-scrap(-.129,-.00059,1.777,.077,.034,.028,pale,1.26,.0009)
+scrap(-.129,-.00168,1.777,.077,.034,.028,pale,1.26,.0009)
 scrap(-.071,-.00065,1.739,.089,.033,.011,printed,1.9,.00087)
 scrap(-.039,-.00054,1.638,.036,.004,-.126,pale,.28)
 # Hinges are split into moving and fixed knuckles at the pin.
@@ -148,8 +148,10 @@ def lattice():
   p,q=[P((gx+x0+(x1-x0)*t,.003,gz+z0+(z1-z0)*t))for t in (t0,t1)]
   u=(q-p).normalized()
   L=Matrix.Rotation(-atan2(u.z,u.x),4,'Y')
+  # Stagger the three pressed ribs at a junction on both faces of the grille.
+  depth=.010 if z0==z1 else (.0112 if z1>z0 else .0088)
   with local(*((p+q)*.5),rot=L):
-   box((0,0,0),((q-p).length+.0022,.010,.0057),meshmetal,.00064,1)
+   box((0,0,0),((q-p).length+.0022,depth,.0057),meshmetal,.00064,1)
   # Thin wire on the inner pane casts a quiet silhouette in transmitted daylight.
   d=P((0,.035,0))
   rod(p+d-u*.0004,q+d+u*.0004,.00068,meshmetal,5)

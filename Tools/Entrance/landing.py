@@ -113,12 +113,13 @@ def paintwall(a,b,base=0,top=H,d=.17,foot=True,face=green):
  if top>STRIPE:block(a,b,0,d,max(STRIPE,base),top,lime,.0016)
  if base<STRIPE:
   block(a,b,-.0007,d,base,min(STRIPE,top),face,.0011)
+  # Raised strips stop short of the end face, especially on the entrance posts.
   if top>STRIPE:
-   block(a,b,-.00165,.006,STRIPE-.012,STRIPE-.008,greeny,.00062)
-   block(a,b,-.00135,.007,STRIPE+.002,STRIPE+.007,chalkline,.0004)
+   block(a+.0015,b-.0015,-.0019,.004,STRIPE-.012,STRIPE-.008,greeny,.00062)
+   block(a+.0015,b-.0015,-.00165,.004,STRIPE+.002,STRIPE+.007,chalkline,.0004)
   if foot and base<.05:
-   block(a,b,-.018,.006,-.007,.056,skirt,.0032)
-   block(a,b,-.016,-.001,.053,.062,black,.0023)
+   block(a+.0015,b-.0015,-.018,.004,-.007,.056,skirt,.0032)
+   block(a+.0015,b-.0015,-.016,-.001,.053,.062,black,.0023)
 def wallwear(a,b,salt=1):
  for j in range(int(18*(b-a)*salt)):
   x=R(a+.005,b-.005);z=R(.061,.25) if random.random()<.58 else R(.08,1.43)
@@ -131,7 +132,7 @@ def wallwear(a,b,salt=1):
 with local(0,.255,0,pi):
  paintwall(-.765,-.678,d=.145)
  paintwall(.678,.765,d=.145)
- paintwall(-.68,.68,2.104,d=.145)
+ paintwall(-.678,.678,2.104,d=.145)
 for s in [-1,1]:
  with local(.68*s,.103,0,-s*pi/2):
   paintwall(min(0,-s*.162),max(0,-s*.162),d=.071)
@@ -156,20 +157,20 @@ with local(0,END):
 with local(-W,0,0,pi/2):
  for a,b in [(1.601,lc1-.527),(lc1+.527,lc2-.527),(lc2+.527,END+.011)]:
   paintwall(a,b,d=.09);wallwear(a,b,.61)
- for L in (lc1,lc2):paintwall(L-.534,L+.534,2.228)
+ for L in (lc1,lc2):paintwall(L-.527,L+.527,2.228,d=.09)
  for x,z,w,h in [(4.655,.823,.029,.019),(4.686,.827,.017,.022),(4.603,.305,.037,.005)]:
   dab(x,-.00163,z,w,h,flaking)
 with local(W,0,0,-pi/2):
- paintwall(-END,-2.726);paintwall(-1.898,-1.601);paintwall(-2.731,-1.892,2.053)
+ paintwall(-END,-2.726);paintwall(-1.898,-1.601);paintwall(-2.726,-1.898,2.053)
  wallwear(-5.964,-2.756,1.61)
- block(-5.99,-5.431,-.023,-.01,.001,.056,chalking,.002)
+ block(-5.99,-5.431,-.023,-.01,.001,.054,chalking,.002)
 part('SideDoor',(W,2.312,0))
 with local(W,2.312,0,-pi/2):
  box((0,.091,1.027),(.87,.098,2.067),seal,.003)
  ring(0,1.04,[(.952,2.138,.108),(.952,2.138,-.036),(.946,2.132,-.041),(.889,2.079,-.04),(.864,2.054,-.031),(.825,2.035,-.031),(.796,2.004,-.009),(.796,2.004,.05)],frame,.0023)
  box((0,-.026,2.094),(.964,.068,.093),frame,.005)
  box((0,.022,1.043),(.795,.044,2.001),frame,.0024)
- flat(0,1.043,.79,1.994,-.00052,back,UV)
+ flat(0,1.043,.79,1.994,-.0011,back,UV)
  lathe(.315,1.037,[(0,.027),(-.009,.027),(-.017,.018),(-.049,.016),(-.05,.031),(-.059,.034),(-.07,.028)],black)
  disc(.316,-.001,.936,.013,.006,rim)
  for z in [.196,1.879]:rod((-.398,-.012,z-.059),(-.398,-.012,z+.059),.011,frame,18)
@@ -192,7 +193,7 @@ with local(-W,2.257,0,pi/2):
   for z in [.191,.383,.548]:
    rod((s*.526,-.039,z-.034),(s*.526,-.039,z+.036),.0116,green)
    rod((s*.526,-.039,z-.005),(s*.526,-.039,z+.004),.0123,darkgreen)
- for j in range(90):dab(R(-.51,.51),-.0483,R(.617,.629),R(.001,.036),R(.001,.008),random.choice([greeny,flaking]),n=7)
+ for j in range(90):dab(R(-.51,.51),-.0488,R(.617,.629),R(.001,.036),R(.001,.008),random.choice([greeny,flaking]),n=7)
 group('21 · Lift bank')
 display=mat('Midnight acrylic','0a113a',.25,.12,emit='07176d',glow=.36)
 digit=mat('Ice blue LED','57d7ff',.31,.1,emit='158aff',glow=6.8)
@@ -203,23 +204,32 @@ def digital(x,z,val):
   active=i in {'1':[4,6],'2':[0,1,2,4,5],'3':[0,1,2,4,6],'9':[0,1,2,3,4,6],'8':[0,1,2,3,4,5,6]}[val]
   if i<3:t=0;xx=x;zz=z+(1-i)*.024
   else:t=pi/2;xx=x+.013*(-1 if i%2 else 1);zz=z+(.012 if i<5 else -.012)
-  with local(xx,-.0592,zz,rot=Matrix.Rotation(t,4,'Y')):
+  with local(xx,-.05985,zz,rot=Matrix.Rotation(t,4,'Y')):
    mesh([(u,0,v)for u,v in [(-.011,0),(-.009,-.002),(.009,-.002),(.011,0),(.009,.002),(-.009,.002)]],[tuple(range(6))],digit if active else dormant)
 def portal(label,x,width,number,arrow):
  with local(-W,x,0,pi/2):
   part(label,(0,0,0))
   # A dark shaft backing, paired full sliding leaves and the guides inside the reveal.
-  if label=='LiftB':box((0,.218,1.108),(1.074,.042,2.256),gap)
+  if label=='LiftB':
+   # The second lift is permanently closed. Enclose the entire recess, including
+   # the grazing sightlines past the stops, rather than relying on a back plate.
+   block(-.552,.552,.197,.235,-.044,2.253,gap)
+   for s in [-1,1]:
+    box((s*(width/2+.065),.142,1.106),(.121,.155,2.278),roll)
+   block(-.539,.539,.081,.217,2.003,2.244,roll)
+   block(-.541,.541,.067,.214,-.037,.019,roll)
+   # Dark rubber seam behind the two leaves, stopping just beyond the sill.
+   box((0,.158,1.011),(.032,.014,1.991),seal,.001)
   else:
    # Pockets stay clear of both sets of travelling leaves. The lip sits flush with the cab sill.
    for s in [-1,1]:
     box((s*.901,.172,1.109),(.028,.22,2.26),gap)
-    box((s*.724,.215,1.109),(.384,.022,2.26),black)
+    box((s*.724,.215,1.109),(.384,.022,2.256),black)
     box((s*.671,.164,.004),(.417,.15,.02),black)
    box((0,.13,2.142),(1.78,.096,.151),black)
    box((0,.181,.009),(.881,.074,.0165),roll,.0012)
    for y in [.146,.151,.16,.17,.177,.198,.208]:box((0,y,.01708),(.879,.0023,.0009),alloy,.00042)
-   box((0,.216,.013),(.876,.009,.008),gap,.0005)
+   box((0,.215,.011),(.876,.007,.008),gap,.0005)
    box((0,.181,2.0645),(.867,.041,.009),milk,.001)
    for s in [-1,1]:box((s*.4415,.193,1.035),(.019,.017,2.034),milk,.001)
   for s in [-1,1]:
@@ -233,14 +243,14 @@ def portal(label,x,width,number,arrow):
    box((s*.0072,.102,1.013),(.008,.0029,1.986),milk,.001)
    for i in range(12):
     xx=s*R(.017,width*.483);z=R(.037,.271)
-    dab(xx,.1023,z,R(.001,.016),R(.001,.0035),chalking,n=6)
+    dab(xx,.1018,z,R(.001,.016),R(.001,.0035),chalking,n=6)
   part(label)
-  box((0,.051,.009),(width+.015,.183,.017),alloy,.002)
+  box((0,.051,.009),(width+.010,.183,.017),alloy,.002)
   for y in [-.018,-.003,.014,.028,.042,.063,.078,.099,.12,.137]:
    box((0,y,.0175),(width,.003,.0019),roll,.00049)
   box((0,.031,2.125),(width+.269,.136,.232),milk,.0034)
   box((0,.036,2.012),(width,.12,.017),roll,.0021)
-  box((0,.075,1.996),(width,.042,.023),alloy,.0013)
+  box((0,.074,1.994),(width-.002,.041,.021),alloy,.0013)
   # Header cap and two etched screws either side of the LED strip.
   box((0,-.039,2.127),(width+.273,.012,.219),milk,.0023)
   box((0,-.047,2.123),(.244,.006,.114),milk,.002)

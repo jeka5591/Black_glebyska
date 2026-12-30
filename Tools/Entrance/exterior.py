@@ -10,11 +10,11 @@ faded=mat('Rain washed mortar','887f72',.83)
 railcap=mat('Worn rail cap','53403c',.48,.58)
 # Left return, three carefully stepped reveals and the beam carrying the canopy.
 block(-1.095,-.794,-1.82,.448,-.91,2.638,plaster,.011)
-block(-.795,-.679,-.099,.266,-.062,2.445,plaster,.003)
-block(.678,1.171,-.126,.31,-.1,2.55,plaster,.006)
+block(-.795,-.685,-.099,.248,-.062,2.445,plaster,.003)
+block(.685,1.171,-.126,.249,-.1,2.55,plaster,.006)
 block(1.989,2.157,-.181,.27,-.071,2.448,plaster,.004)
 block(2.962,3.223,-.13,.37,-.12,2.55,plaster,.007)
-block(-.807,.696,-.109,.32,2.109,2.545,plaster,.005)
+block(-.807,.696,-.109,.247,2.109,2.545,plaster,.005)
 block(1.154,2.998,-.129,.38,2.026,2.56,plaster,.005)
 block(-1.22,3.504,-2.163,.578,2.49,2.782,plaster,.012)
 block(-1.23,3.506,-2.17,-2.135,2.746,2.862,roll,.004)
@@ -23,8 +23,8 @@ for x in [-.871,3.285]:
  box((x,-1.846,1.043),(.251,.302,2.851),plaster,.009)
 # Open side light on the right, with a glimpse of the blue adjoining façade.
 block(3.128,3.402,-1.861,.318,-.902,.713,plaster,.011)
-block(3.116,3.42,-1.861,.318,.697,.725,chalking,.004)
-block(3.1,3.412,-1.971,.318,2.269,2.55,plaster,.01)
+block(3.116,3.42,-1.868,.324,.697,.725,chalking,.004)
+block(3.1,3.412,-1.971,.318,2.269,2.541,plaster,.01)
 block(3.093,3.404,-.425,.316,.644,2.37,plaster,.009)
 block(-1.064,3.411,-1.865,.129,-.906,-.031,cement,.006)
 # Slight irregularity and hand-laid joints on the apron.
@@ -36,7 +36,7 @@ blue=mat('Faded blue | facade','498fc0',.79)
 sky=mat('Grey glass | yard','788490',.22,.47)
 bluestone=mat('Shadow blue | joints','41637b',.79)
 block(3.21,6.401,.41,.534,-1.,3.45,blue,.005)
-block(3.21,6.401,-1.195,.491,2.073,2.305,white,.005)
+block(3.205,6.406,-1.195,.491,2.073,2.305,white,.005)
 block(-2.87,-1.091,-.04,.412,-1,3.54,plaster,.008)
 box((4.92,.351,-.473),(3.46,.156,.86),plaster,.005)
 box((4.92,.22,2.191),(3.46,.39,.272),white,.008)
@@ -55,6 +55,9 @@ for x in [3.759,5.75]:
 for x in [4.51,4.71]:
  box((x,.292,.997),(.063,.242,2.113),bluestone,.003)
 # Small surface repairs follow the top of the left wall.
+# Paint chips on the same piece of metal or plaster must not share pixels.
+# Work in the local plane so that rotated components have independent wear.
+wear_bounds=defaultdict(list)
 def dab(x,y,z,w,h,m,axis='xz',n=19):
  pts=[]
  for t in circles(n):
@@ -62,13 +65,20 @@ def dab(x,y,z,w,h,m,axis='xz',n=19):
   a=w*l*cos(t)*.5;b=h*l*sin(t)*.5
   pt=(x+a,y,z+b) if axis=='xz' else (x+a,y+b,z)
   pts.append(pt)
+ # Consume all the random samples even when rejecting a mark. This keeps the
+ # positions of the other hand-placed features stable between exports.
+ bounds=wear_bounds[(T.copy().freeze(),axis)]
+ u,v,d=(x,z,y) if axis=='xz' else (x,y,z)
+ for a,b,depth,r,s in bounds:
+  if abs(depth-d)<.00045 and abs(a-u)<.61*(w+r) and abs(b-v)<.61*(h+s):return
+ bounds.append((u,v,d,w,h))
  mesh(pts+[tuple([x,y,z])],[(n,i,(i+1)%n)for i in range(n)],m)
 part('Repairs')
 with local(-.7934,0,0,pi/2):
- for u,z,w,h in [(-1.15,1.51,.316,.43),(-.78,1.556,.208,.509),(-.94,1.407,.176,.261)]:
-  dab(u,R(-.001,-.0003),z,w,h,chalking)
+ for u,z,w,h,d in [(-1.15,1.51,.316,.43,.0003),(-.78,1.556,.208,.509,.0009),(-.94,1.407,.176,.261,.0015)]:
+  dab(u,-d-R(0,.0001),z,w,h,chalking)
  for i in range(28):
-  dab(R(-1.67,-.64),-.0013,R(1.26,1.87),R(.003,.051),R(.009,.058),chalking,n=8)
+  dab(R(-1.67,-.64),-.0022,R(1.26,1.87),R(.003,.051),R(.009,.058),chalking,n=8)
 for i in range(47):
  x=R(-.566,.64);y=R(-.18,-.034)
  dab(x,y,.00045,R(.004,.045),R(.004,.015),plinth,'xy',8)

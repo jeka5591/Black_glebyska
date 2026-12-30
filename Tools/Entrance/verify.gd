@@ -38,7 +38,8 @@ func _sync() -> void:
         _require(node.global_transform.is_equal_approx(collider.global_transform), n + " collider lagged")
 
 func _test() -> void:
-    var scene := load("res://Walk.tscn") as PackedScene
+    var path := "res://location/Walk.tscn" if ResourceLoader.exists("res://location/Walk.tscn") else "res://Walk.tscn"
+    var scene := load(path) as PackedScene
     if not scene:
         quit(1)
         return

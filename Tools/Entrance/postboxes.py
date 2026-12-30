@@ -18,7 +18,7 @@ def boxes(name,xo,z,ids):
    box((0,-.096,0),(w*4-.01,.152,h-.012),steelbox,.003,1)
    box((0,-.174,0),(w*4-.006,.015,h+.004),steelbox2,.0026,1)
    box((0,-.097,-h*.5),(.671,.179,.013),steelbox,.0023)
-   box((0,-.181,.175),(.672,.019,.013),steelbox,.0021)
+   box((0,-.181,.176),(.672,.019,.015),steelbox,.0021)
    for i in [0,1,2,3]:
     X=(i-1.5)*w
     num=ids[g*4+i]
@@ -32,10 +32,10 @@ def boxes(name,xo,z,ids):
     block(X+w*.5-.0049,X+w*.5-.002,-.179,-.004,.175,.1849,steelbox2,.00059,1)
     with local(X,-.179,0,R(-.014,.012)):
      x1=-w*.5+.003;x2=w*.5-.003
-     box((0,-.005,0),(w-.006,.011,h-.006),mm,.002,1)
+     box((0,-.0045,0),(w-.006,.0095,h-.006),mm,.002,1)
      # Stamped steel door with a recessed centre and unique painted number.
      vt=[];fs=[]
-     for j,(sw,sh,Y)in enumerate([(w-.008,h-.007,-.0103),(w-.010,h-.009,-.0121),(w-.017,h-.016,-.0121),(w-.02,h-.019,-.0109)]):
+     for j,(sw,sh,Y)in enumerate([(w-.008,h-.007,-.0088),(w-.010,h-.009,-.0121),(w-.017,h-.016,-.0121),(w-.02,h-.019,-.0109)]):
       vt+=rect(0,0,sw,sh,Y)
       if j:fs+=bridge((j-1)*4)
      fs.append((12,13,14,15))
@@ -58,7 +58,7 @@ def boxes(name,xo,z,ids):
        dab(R(-.076,-.049),-.0123,R(-.17,-.135),R(.001,.008),R(.002,.009),random.choice([tarnish,rust]),n=6)
      if num in [12,16,19,21,24,28,30,44,47,51]:
       for j in range(10):
-       dab(R(-.062,.062),-.01121,R(.073,.124),R(.001,.024),R(.002,.009),steelbox,n=6)
+       dab(R(-.062,.062),-.0118,R(.073,.124),R(.001,.024),R(.002,.009),steelbox,n=6)
 with local(0,END):
  boxes('EndMail',-.034,1.241,[14,15,17,16,9,10,11,12])
 with local(-W,0,0,pi/2):
@@ -75,7 +75,7 @@ with local(W,0,0,-pi/2):
  box((x,-.146,z+.121),(.15,.021,.009),royal,.0025)
  lathe(x+.043,z-.09,[(-.139,.011),(-.145,.013),(-.151,.011)],alloy,14)
  for j in range(47):
-  dab(R(x-.065,x+.064),-.1409,R(z-.05,z+.101),R(.004,.016),R(.004,.013),underpaint,n=7)
+  dab(R(x-.065,x+.064),-.1414,R(z-.05,z+.101),R(.004,.016),R(.004,.013),underpaint,n=7)
  for i in range(5):disc(x-.041+.02*i,-.1411,z-.061,.0026,.00074,seal,8)
 group('23 · Noticeboard')
 notice=mat('Layers of glue | old noticeboard','402722',.68,.016,'Board')
@@ -92,12 +92,12 @@ with local(W,0,0,-pi/2):
  part('Board',(-4.81,0,1.866))
  with local(-4.81,0,1.866,rot=Matrix.Rotation(.006,4,'Y')):
   box((0,-.021,0),(1.117,.04,.606),frame,.0043)
-  flat(0,0,1.112,.603,-.0412,notice,UV)
+  flat(0,0,1.112,.603,-.042,notice,UV)
   for s in [-1,1]:
-   for k in [-1,1]:screw(.532*s,-.0415,.272*k,.004,black)
+   for k in [-1,1]:screw(.532*s,-.0423,.272*k,.004,black)
   for j in range(32):
    x=R(-.491,.511);z=R(-.272,.275)
-   scrap(x,-.0417,z,R(.007,.06),R(.007,.047),R(-.48,.41),random.choice([steelbox,pale,chalking,printed]),1.26,R(.0005,.0018))
+   scrap(x,-.0428,z,R(.007,.06),R(.007,.047),R(-.48,.41),random.choice([steelbox,pale,chalking,printed]),1.26,R(.0005,.0018))
  part('Lamp',(-4.07,0,2.332))
  with local(-4.07,0,2.332):
   box((0,-.042,0),(.568,.076,.109),white,.017,3)
