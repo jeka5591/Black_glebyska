@@ -268,6 +268,7 @@ func _start_ride() -> void:
 	landing.position = Vector3(0.,RISE,Z+landing.CAR_AXIS)
 	landing.hide()
 	game.add_child(landing)
+	game.apply_video()
 	_begin(Phase.RIDE)
 	game.sound.play("ride",-6.)
 

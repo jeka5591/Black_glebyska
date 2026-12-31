@@ -196,6 +196,33 @@ func _entry(keyboard := false) -> void:
 	await wait_steps(167)
 	check(street.phase == street.Phase.BOARD and street.place.lift_open,"Lift did not arrive")
 
+func _mirror_preview() -> void:
+	var mirror = street.place.mirror
+	var frozen: Transform3D = actor.global_transform
+	var time: float = street.clock
+	var lamp: Light3D = street.place._cabin_light
+	check(mirror.reflected.cull_mask & story.scene_look.LAYER == 0, "Recursive screen effect in the mirror")
+	check(mirror.target.size == Vector2i(700,1176), "Default reflection resolution")
+	key(KEY_ESCAPE)
+	key(KEY_DOWN)
+	key(KEY_ENTER)
+	check(app.page == app.Page.VIDEO and not story.captured, "Could not open graphics inside the car")
+	key(KEY_RIGHT)
+	check(mirror.target.size == Vector2i(900,1512) and mirror.target.msaa_3d == Viewport.MSAA_4X, "Ultra reflection not applied")
+	check(mirror.target.render_target_update_mode == SubViewport.UPDATE_ONCE, "Paused mirror not refreshed after resize")
+	key(KEY_RIGHT)
+	check(mirror.target.size == Vector2i(350,588) and not lamp.shadow_enabled, "Low graphics did not apply to car")
+	await wait_steps(3,Vector2.UP)
+	check(actor.global_transform.is_equal_approx(frozen) and is_equal_approx(street.clock,time), "Video options changed player or lift state")
+	key(KEY_LEFT)
+	key(KEY_LEFT)
+	check(lamp.shadow_enabled and mirror.target.size == Vector2i(700,1176), "Original shadows or mirror not restored")
+	key(KEY_ESCAPE)
+	key(KEY_ESCAPE)
+	check(app.page == app.Page.WALK and story.captured, "Lost input after video options")
+	mirror._process(DT)
+	check(mirror.target.render_target_update_mode == SubViewport.UPDATE_ALWAYS, "Reflection frozen after graphics preview")
+
 func _ride(keyboard := false) -> void:
 	await go(-1.81,-3.612,108)
 	var body = actor.get_node("ReflectionActor")
@@ -208,6 +235,7 @@ func _ride(keyboard := false) -> void:
 	check(story.eye.cull_mask & body.LAYER == 0, "Avatar in first person")
 	check(street.place.mirror.reflected.cull_mask & body.LAYER != 0, "Reflection excludes player")
 	check(body.model.global_basis.z.dot(-actor.global_basis.z) > .975, "Body faces wrong way")
+	await _mirror_preview()
 	actor.rotation.y = 0.
 	key(KEY_E)
 	key(KEY_W)
@@ -271,6 +299,8 @@ func _ride(keyboard := false) -> void:
 	mirror._process(DT)
 	check(mirror.target.render_target_update_mode == SubViewport.UPDATE_ALWAYS, "Missing mirror on floor 13")
 	check(mirror.reflected.global_position.y > street.RISE, "Reflection stuck downstairs")
+	body._process(DT)
+	check(body.visible and body.global_position.y >= street.RISE-.006, "Zhenya did not reach the upper mirror")
 	check(not street.place.model.get_node("NightBlock").visible, "Facade travelled with cabin")
 	story.eye.rotation = Vector3(story.pitch,0.,0.)
 	check(absf(street.landing.position.z-street.landing.CAR_AXIS-street.Z)<.0001,"Doorway misaligned")
@@ -320,7 +350,7 @@ func _test() -> void:
 		if street.phase == street.Phase.BOARD:
 			await _ride(second)
 	key(KEY_ESCAPE)
-	key(KEY_DOWN)
+	key(KEY_UP)
 	key(KEY_ENTER)
 	await process_frame
 	check(app.page == app.Page.MAIN and app.walk == null,"Cannot return to menu")

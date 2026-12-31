@@ -132,12 +132,16 @@ func option(i: int):
 		arrow(Vector2(302,0),CHERRY,1.0,1.45)
 	draw_set_transform_matrix(FLAT)
 
-enum Page { MAIN, OPTIONS, HELP, CONFIRM, LOADING, WALK, PAUSE, ERROR }
+const Video := preload("VideoSettings.gd")
+var video := Video.new()
+var paused_scene := false
+enum Page { MAIN, OPTIONS, HELP, CONFIRM, LOADING, WALK, PAUSE, ERROR, VIDEO }
 const ROWS := {
-	Page.OPTIONS: ["Полный экран", "Назад"],
+	Page.OPTIONS: ["Полный экран", "Графика", "Назад"],
+	Page.VIDEO: Video.TITLES,
 	Page.HELP: ["Ходьба", "Осмотр", "Действие", "Цифры на панели", "Закрыть панель", "Вернуть позицию", "Подсказки", "Пауза", "Назад"],
 	Page.CONFIRM: ["Отмена", "Выйти из игры"],
-	Page.PAUSE: ["Продолжить", "В главное меню"],
+	Page.PAUSE: ["Продолжить", "Графика", "В главное меню"],
 	Page.ERROR: ["В главное меню"],
 	Page.LOADING: [],
 }
@@ -151,10 +155,17 @@ var focus_row := 0
 var progress := 0.0
 
 func dialog_box() -> Rect2:
+	if page == Page.VIDEO:
+		return Rect2(48 if paused_scene else 566,110,788,860)
 	var h: int = 170 + 83 * ROWS[page].size()
 	return Rect2(555, 540 - h * 0.5, 810, h)
 
 func dialog_row(i: int) -> Rect2:
+	if page == Page.VIDEO:
+		var corner := dialog_box().position
+		if i >= Video.Row.RESET:
+			return Rect2(corner + Vector2(36+(i-Video.Row.RESET)*365,747),Vector2(350,76))
+		return Rect2(corner + Vector2(36,131+i*88),Vector2(715,76))
 	return Rect2(dialog_box().position + Vector2(40, 128 + i * 83), Vector2(730, 72))
 
 func dialog():
@@ -198,3 +209,35 @@ func loading_screen(seconds: float) -> void:
 	var start := -PI*.5 + seconds*3.1
 	draw_arc(centre,18,start,start+lerpf(1.37,5.7,progress),64,Color("ff5275"),4.0,true)
 	text_at(LABEL,"Загрузка",Vector2(1510,995),32,Color("faf4f6"),HORIZONTAL_ALIGNMENT_RIGHT,261.)
+
+func video_dialog(in_game: bool) -> void:
+	var box := dialog_box()
+	var p := box.position
+	if not in_game:
+		draw_rect(Rect2(0,0,1920,1080),Color(BLACK,.65))
+	panel(Rect2(p+Vector2(0,10),box.size),BLACK,38)
+	panel(box,PAPER,38,4,BLACK)
+	text_at(BOLD,"Графика",p+Vector2(49,67),49,BLACK)
+	for i in 3:
+		slant(Rect2(p+Vector2(651+i*24,49),Vector2(32,42)),CHERRY)
+	for i in Video.TITLES.size():
+		var row := dialog_row(i)
+		var active := focus_row == i
+		var tint := Color.WHITE if active else BLACK
+		if pressed == i:
+			row.position.y += 3
+		var center := row.get_center()
+		var bg := Color("bd083b") if active and pressed == i else CHERRY
+		if i >= Video.Row.RESET:
+			panel(row,bg if active else PALE,19)
+			centered(BOLD,Video.TITLES[i],center,27,tint)
+			continue
+		panel(row,bg if active else PALE,18)
+		text_at(BOLD if i == 0 else LABEL,Video.TITLES[i],Vector2(row.position.x+24,center.y),30,tint)
+		var anchor := Vector2(row.end.x-158,center.y)
+		arrow(anchor-Vector2(118,0),tint,-1.0,1.14)
+		arrow(anchor+Vector2(118,0),tint,1.0,1.14)
+		centered(BOLD if i == 0 else LABEL,video.display(i),anchor,28,tint)
+	var y := 697.
+	draw_circle(p+Vector2(52,y),6,CHERRY,true,-1,true)
+	text_at(LABEL,Video.TIPS[focus_row],p+Vector2(72,y),24,BLACK)

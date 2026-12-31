@@ -1,6 +1,8 @@
 extends Node3D
 ## The bedroom and first-person camera persist until the cut to the street.
 ## All timelines advance in physics time so Esc freezes a transition mid-cut.
+const Video := preload("../VideoSettings.gd")
+const SceneLook := preload("SceneLook.gd")
 const Street := preload("Street.gd")
 const Bedroom := preload("attic/Bedroom.gd")
 const Hints := preload("Hints.gd")
@@ -20,6 +22,8 @@ enum Stage { INTRO, SLEEP, WAKE, BREAKFAST, MEAL, PREPARE, PACKING, DRESSING, LE
 @onready var hud: Hints = $Hints/Interface
 @onready var sound: Foley = $Foley
 @onready var world: Environment = $Sky.environment
+var video := Video.new()
+var scene_look := SceneLook.new()
 var street: Street
 var stage := Stage.INTRO
 var elapsed := 0.0
@@ -35,6 +39,8 @@ var _sleep_pitch := 0.0
 var _last_look := Vector3.ZERO
 
 func _ready() -> void:
+	eye.add_child(scene_look)
+	apply_video()
 	visitor.position = Bedroom.FEET
 	eye.top_level = true
 	eye.near = .026
@@ -42,6 +48,9 @@ func _ready() -> void:
 	capture(true)
 	_intro()
 	sound.play("breath",-14.)
+
+func apply_video() -> void:
+	scene_look.configure(self,video)
 
 func _exit_tree() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -246,6 +255,7 @@ func _travel() -> void:
 		street.name = "Building"
 		add_child(street)
 		street.setup(self)
+		apply_video()
 	if elapsed >= DRIVE_SECONDS+1.24:
 		hud.blackout(0.)
 		_begin(Stage.TOWN)

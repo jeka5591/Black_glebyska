@@ -20,14 +20,17 @@ func _ready() -> void:
 	use_prefs = not "--demo-test" in OS.get_cmdline_user_args()
 	if use_prefs:
 		var config := ConfigFile.new()
-		if config.load(PREFS) == OK and config.get_value("menu", "fullscreen", false):
-			get_window().mode = Window.MODE_FULLSCREEN
+		if config.load(PREFS) == OK:
+			video.read(config)
+			if config.get_value("menu","fullscreen",false):
+				get_window().mode = Window.MODE_FULLSCREEN
 	get_window().focus_exited.connect(_focus_lost)
 
 func _save() -> void:
 	if not use_prefs:
 		return
 	var cfg := ConfigFile.new()
+	video.store(cfg)
 	cfg.set_value("menu", "fullscreen", get_window().mode == Window.MODE_FULLSCREEN)
 	if cfg.save(PREFS) != OK:
 		push_warning("Не удалось сохранить настройки меню.")
@@ -38,13 +41,15 @@ func _draw() -> void:
 	if page == Page.LOADING:
 		loading_screen(_loading_time)
 		return
-	if page != Page.PAUSE:
+	if page != Page.PAUSE and not (page == Page.VIDEO and walk != null):
 		draw_rect(Rect2(0, 0, 1920, 1080), BACKDROP)
 		characters()
 		logo()
 		for i in ACTIONS.size():
 			option(i)
-	if page != Page.MAIN:
+	if page == Page.VIDEO:
+		video_dialog(walk != null)
+	elif page != Page.MAIN:
 		dialog()
 
 func _show_page(next: Page) -> void:
@@ -77,7 +82,21 @@ func _toggle_fullscreen() -> void:
 	_save()
 	queue_redraw()
 
-func _activate(index: int) -> void:
+func _video_back() -> void:
+	_show_page(Page.PAUSE if walk != null else Page.OPTIONS)
+	_focus(1)
+
+func _adjust_video(row: int, step: int) -> void:
+	if row == Video.Row.BACK:
+		_video_back()
+		return
+	video.adjust(row,step)
+	if walk != null:
+		walk.apply_video()
+	_save()
+	queue_redraw()
+
+func _activate(index: int, direction := 1) -> void:
 	match page:
 		Page.MAIN:
 			if index == 0:
@@ -87,8 +106,12 @@ func _activate(index: int) -> void:
 		Page.OPTIONS:
 			if index == 0:
 				_toggle_fullscreen()
+			elif index == 1:
+				_show_page(Page.VIDEO)
 			else:
 				_show_page(Page.MAIN)
+		Page.VIDEO:
+			_adjust_video(index,direction)
 		Page.HELP, Page.ERROR:
 			_show_page(Page.MAIN)
 		Page.CONFIRM:
@@ -99,10 +122,13 @@ func _activate(index: int) -> void:
 		Page.PAUSE:
 			if index == 0:
 				_resume()
+			elif index == 1:
+				_show_page(Page.VIDEO)
 			else:
 				walk.sound.stop_all()
 				walk.queue_free()
 				walk = null
+				paused_scene = false
 				_show_page(Page.MAIN)
 
 func _hit(p: Vector2) -> int:
@@ -132,7 +158,8 @@ func _pointer(event: InputEventMouse) -> void:
 			pressed = -1
 			pointer_choice = -1
 			if trigger:
-				_activate(index)
+				var backwards := page == Page.VIDEO and event.position.x < dialog_row(index).end.x - 212.0 and event.position.x > dialog_row(index).end.x - 312.0
+				_activate(index,-1 if backwards else 1)
 		queue_redraw()
 
 func _input(event: InputEvent) -> void:
@@ -152,6 +179,8 @@ func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
 		if page == Page.PAUSE:
 			_resume()
+		elif page == Page.VIDEO:
+			_video_back()
 		else:
 			_show_page(Page.CONFIRM if page == Page.MAIN else Page.MAIN)
 	elif event.is_action_pressed("ui_accept"):
@@ -162,6 +191,12 @@ func _input(event: InputEvent) -> void:
 			_focus(posmod(selected + step, ACTIONS.size()))
 		elif page != Page.HELP:
 			_focus(posmod(focus_row + step, ROWS[page].size()))
+	elif page == Page.VIDEO and (event.is_action_pressed("ui_left") or event.is_action_pressed("ui_right")):
+		var step := 1 if event.is_action_pressed("ui_right") else -1
+		if focus_row >= Video.Row.RESET:
+			_focus(Video.Row.RESET if focus_row == Video.Row.BACK else Video.Row.BACK)
+		else:
+			_adjust_video(focus_row,step)
 	elif page == Page.OPTIONS and focus_row == 0 and (event.is_action_pressed("ui_left") or event.is_action_pressed("ui_right")):
 		_toggle_fullscreen()
 	else:
@@ -196,10 +231,12 @@ func _process(delta: float) -> void:
 		_show_page(Page.ERROR)
 		return
 	walk = scene.instantiate()
+	walk.video = video
 	add_child(walk)
 	_show_page(Page.WALK)
 
 func _pause() -> void:
+	paused_scene = true
 	walk.capture(false)
 	hints_visible = walk.get_node("Hints").visible
 	walk.get_node("Hints").visible = false
@@ -207,6 +244,7 @@ func _pause() -> void:
 	_show_page(Page.PAUSE)
 
 func _resume() -> void:
+	paused_scene = false
 	walk.process_mode = Node.PROCESS_MODE_INHERIT
 	walk.get_node("Hints").visible = hints_visible
 	walk.capture(true)
