@@ -1,9 +1,12 @@
 extends "res://Graphics.gd"
 ## Main menu and story launcher. All hit boxes use the same canvas units as the art.
 
+# Resolve the lightweight scripts and their audio/shader constants on the
+# main thread. The four heavy models load in the background on Play.
+const Story := preload("res://adventure/Story.gd")
 const LOCATION := "res://adventure/Story.tscn"
 const PREFS := "user://menu.cfg"
-var walk: Node3D
+var walk: Story
 var hints_visible := true
 var pointer_choice := -1
 var use_prefs := true

@@ -2,6 +2,8 @@ extends Node
 ## First-floor gate, physical panels, moving car and the upper landing.
 const NightBlock := preload("NightBlock.gd")
 const Panels := preload("Panels.gd")
+const Entrance := preload("../location/Entrance.gd")
+const Landing := preload("upper/Floor13.gd")
 const CODE := "1950"
 const DESTINATION := 13
 const HEIGHT_PER_FLOOR := 2.96
@@ -12,8 +14,8 @@ const PORCH := Vector3(.195,-.885,5.32)
 enum Phase { OUTSIDE, KEYPAD, UNLOCK, ENTER, CALL, OPEN, BOARD, PANEL, CLOSE, RIDE, ARRIVE, EXPLORE }
 
 var game
-var place
-var landing
+var place: Entrance
+var landing: Landing
 var person: CharacterBody3D
 var eye: Camera3D
 var signs: Panels

@@ -25,6 +25,8 @@ def profile(name):
         return None
     if stem in {"Hydrant", "Writing", "notices", "Posters"}:
         return 2048, 0.92
+    if stem in {"AsphaltN", "FacadeN", "StoneN", "AsphaltM", "FacadeM", "StoneM", "StuccoM"}:
+        return 1216, 0.794
     if stem.endswith(("M", "N", "_n", "_r")):
         return 1536, 0.841
     if stem in {"Screed", "Gallery", "Leaf", "Tile", "bed", "wall", "Apricot"}:

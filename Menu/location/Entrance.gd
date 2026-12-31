@@ -5,6 +5,7 @@ extends Node3D
 @export var light_fittings := true
 @export var solid_walls := true
 @export var night := false
+const MirrorScript := preload("LiftMirror.gd")
 const LIFT_Y := 3.639
 const LIFT_TRACK := &"LiftDoors"
 var entry_open := false
@@ -14,6 +15,7 @@ var _moving_panels: Array[Node3D] = []
 var _panel_bodies: Array[AnimatableBody3D] = []
 var _entry_body: AnimatableBody3D
 var _cabin_light: OmniLight3D
+@onready var mirror: MirrorScript = $Mirror
 @onready var model: Node3D = $Model
 @onready var _animator := model.get_node("AnimationPlayer") as AnimationPlayer
 @onready var _leaf := model.get_node("Leaf") as Node3D
@@ -35,7 +37,7 @@ func set_lift_open(value: bool) -> void:
     if value == lift_open:
         return
     lift_open = value
-    $Mirror.doors_shut = false
+    mirror.doors_shut = false
     var playback := _animator.current_animation_position if _animator.is_playing() else (-1.0)
     if value:
         _animator.play(LIFT_TRACK)
@@ -53,7 +55,7 @@ func entry_moving() -> bool:
 func _physics_process(delta: float) -> void:
     if _animator.is_playing():
         _animator.advance(delta)
-        $Mirror.doors_shut = not lift_open and not lift_moving()
+        mirror.doors_shut = not lift_open and not lift_moving()
     var t := 1.0 if entry_open else 0.0
     var previous := _angle
     _angle = move_toward(_angle, t, delta / 1.07)

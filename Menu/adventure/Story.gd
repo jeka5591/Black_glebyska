@@ -3,6 +3,8 @@ extends Node3D
 ## All timelines advance in physics time so Esc freezes a transition mid-cut.
 const Street := preload("Street.gd")
 const Bedroom := preload("attic/Bedroom.gd")
+const Hints := preload("Hints.gd")
+const Foley := preload("Foley.gd")
 const HEIGHT := 1.555
 const INTRO_SECONDS := 5.85
 const DRIVE_SECONDS := 5.15
@@ -11,14 +13,14 @@ enum Stage { INTRO, SLEEP, WAKE, BREAKFAST, MEAL, PREPARE, PACKING, DRESSING, LE
 
 @export var entrance: PackedScene
 @export var upper: PackedScene
-@onready var bedroom = $Bedroom
+@onready var bedroom: Bedroom = $Bedroom
 @onready var carriage: Node3D = $Carriage
 @onready var visitor: CharacterBody3D = $Carriage/Visitor
 @onready var eye: Camera3D = $Carriage/Visitor/Eye
-@onready var hud = $Hints/Interface
-@onready var sound = $Foley
+@onready var hud: Hints = $Hints/Interface
+@onready var sound: Foley = $Foley
 @onready var world: Environment = $Sky.environment
-var street
+var street: Street
 var stage := Stage.INTRO
 var elapsed := 0.0
 var packed := false

@@ -1,0 +1,3 @@
+Contains a modified MediaPipe canonical face mesh and landmark connectivity, Apache License 2.0. Copyright 2020–2021 The MediaPipe Authors. Face coordinates reshaped manually, UVs recalculated, skull extended, eyes and ears added separately. See LICENSE-MediaPipe.txt.
+https://github.com/google-ai-edge/mediapipe/blob/master/mediapipe/modules/face_geometry/data/canonical_face_model.obj
+https://github.com/google-ai-edge/mediapipe/blob/master/mediapipe/python/solutions/face_mesh_connections.py
