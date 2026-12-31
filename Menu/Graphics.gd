@@ -135,7 +135,7 @@ func option(i: int):
 enum Page { MAIN, OPTIONS, HELP, CONFIRM, LOADING, WALK, PAUSE, ERROR }
 const ROWS := {
 	Page.OPTIONS: ["Полный экран", "Назад"],
-	Page.HELP: ["Ходьба", "Осмотр", "Открыть дверь", "Вернуться к крыльцу", "Подсказки", "Пауза", "Назад"],
+	Page.HELP: ["Ходьба", "Осмотр", "Действие", "Цифры на панели", "Закрыть панель", "Вернуть позицию", "Подсказки", "Пауза", "Назад"],
 	Page.CONFIRM: ["Отмена", "Выйти из игры"],
 	Page.PAUSE: ["Продолжить", "В главное меню"],
 	Page.ERROR: ["В главное меню"],
@@ -143,17 +143,15 @@ const ROWS := {
 }
 const TITLES := {
 	Page.OPTIONS: "Настройки", Page.HELP: "Управление", Page.CONFIRM: "Выйти из игры?",
-	Page.PAUSE: "Пауза", Page.ERROR: "Локация недоступна", Page.LOADING: "Загружаем подъезд",
+	Page.PAUSE: "Пауза", Page.ERROR: "Локация недоступна",
 }
-const KEYS := ["WASD", "Мышь", "E", "R", "H", "Esc"]
+const KEYS := ["WASD", "Мышь", "E", "0–9 / ЛКМ", "ПКМ", "R", "H", "Esc"]
 var page := Page.MAIN
 var focus_row := 0
 var progress := 0.0
 
 func dialog_box() -> Rect2:
 	var h: int = 170 + 83 * ROWS[page].size()
-	if page == Page.LOADING:
-		h += 44
 	return Rect2(555, 540 - h * 0.5, 810, h)
 
 func dialog_row(i: int) -> Rect2:
@@ -167,12 +165,6 @@ func dialog():
 	text_at(BOLD, TITLES[page], box.position + Vector2(56, 71), 42, BLACK)
 	for i in 3:
 		slant(Rect2(box.position + Vector2(674+i*24,51),Vector2(34,40)),CHERRY)
-	if page == Page.LOADING:
-		var bar := Rect2(box.position + Vector2(56, 130), Vector2(698, 23))
-		panel(bar, PALE, 12)
-		bar.size.x = maxf(23, bar.size.x * progress)
-		panel(bar, CHERRY, 12)
-		return
 	for i in range(ROWS[page].size()):
 		var r := dialog_row(i)
 		var is_key := page == Page.HELP and i < KEYS.size()
@@ -195,6 +187,14 @@ func dialog():
 			else:
 				var keycap := Rect2(r.end.x - 156, y - 25, 136, 50)
 				panel(keycap, BLACK, 13)
-				centered(LABEL if i == 1 else LATIN, KEYS[i], keycap.get_center(), 26, PAPER)
+				centered(LABEL if i in [1,3,4] else LATIN, KEYS[i], keycap.get_center(), 21 if i == 3 else 26, PAPER)
 		else:
 			centered(BOLD, ROWS[page][i], r.get_center(), 30, ink)
+
+func loading_screen(seconds: float) -> void:
+	draw_rect(Rect2(0,0,1920,1080),Color.BLACK)
+	var centre := Vector2(1819, 995)
+	draw_arc(centre,18,0,TAU,64,Color("3a3038"),4,true)
+	var start := -PI*.5 + seconds*3.1
+	draw_arc(centre,18,start,start+lerpf(1.37,5.7,progress),64,Color("ff5275"),4.0,true)
+	text_at(LABEL,"Загрузка",Vector2(1510,995),32,Color("faf4f6"),HORIZONTAL_ALIGNMENT_RIGHT,261.)

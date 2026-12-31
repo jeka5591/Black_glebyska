@@ -1,0 +1,77 @@
+[gd_scene load_steps=9 format=3]
+
+[ext_resource type="Script" path="Story.gd" id="1_story"]
+[ext_resource type="PackedScene" path="attic/Bedroom.tscn" id="2_room"]
+[ext_resource type="PackedScene" path="../location/Entrance.tscn" id="3_street"]
+[ext_resource type="PackedScene" path="upper/Floor13.tscn" id="4_upper"]
+[ext_resource type="Script" path="Hints.gd" id="5_hint"]
+[ext_resource type="Script" path="Foley.gd" id="6_foley"]
+
+[sub_resource type="Environment" id="Atmosphere"]
+resource_local_to_scene = true
+background_mode = 1
+background_color = Color(0.036,0.066,0.124,1)
+ambient_light_source = 2
+ambient_light_color = Color(0.659,0.754,0.963,1)
+ambient_light_energy = 0.062
+tonemap_mode = 2
+
+[sub_resource type="CapsuleShape3D" id="Body"]
+radius = 0.21
+height = 1.72
+
+[node name="Story" type="Node3D"]
+script = ExtResource("1_story")
+entrance = ExtResource("3_street")
+upper = ExtResource("4_upper")
+
+[node name="Sky" type="WorldEnvironment" parent="."]
+environment = SubResource("Atmosphere")
+
+[node name="Moon" type="DirectionalLight3D" parent="."]
+visible = false
+rotation_degrees = Vector3(-46, 37, 0)
+light_color = Color(0.442, 0.633, 1.0, 1)
+light_energy = 0.071
+shadow_enabled = true
+shadow_bias = 0.028
+shadow_normal_bias = 0.45
+directional_shadow_max_distance = 15.0
+
+[node name="Bedroom" parent="." instance=ExtResource("2_room")]
+
+[node name="Carriage" type="Node3D" parent="."]
+
+[node name="Visitor" type="CharacterBody3D" parent="Carriage"]
+floor_constant_speed = true
+floor_snap_length = 0.16
+floor_max_angle = 0.9
+
+[node name="Shape" type="CollisionShape3D" parent="Carriage/Visitor"]
+shape = SubResource("Body")
+position = Vector3(0, 0.86, 0)
+
+[node name="Eye" type="Camera3D" parent="Carriage/Visitor"]
+position = Vector3(0, 1.555, 0)
+current = true
+near = 0.036
+far = 27.0
+fov = 69
+
+[node name="Foley" type="Node" parent="."]
+script = ExtResource("6_foley")
+
+[node name="Hints" type="CanvasLayer" parent="."]
+layer = 3
+
+[node name="Interface" type="Control" parent="Hints"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("5_hint")
+
+[node name="Transitions" type="CanvasLayer" parent="."]
+layer = 4

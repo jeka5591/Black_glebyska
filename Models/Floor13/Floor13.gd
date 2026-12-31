@@ -2,10 +2,18 @@ extends Node3D
 ## Drop-in scene in metres. The mesh contains no gameplay state or animation tracks.
 @export var light_fittings := true
 @export var solid_walls := true
+# The separate floor viewer leaves both portals sealed. Only an arriving
+# cabin replaces the first portal, never the second one or the refuse door.
+@export var arriving_car := false
+const CAR_AXIS := 0.871
+const CAR_CLEARANCE := 0.422
+
 @onready var model: Node3D = $Model
 var _slab: StaticBody3D
 
 func _ready() -> void:
+    if arriving_car:
+        _receive_car()
     if solid_walls:
         _setup_collision()
     if light_fittings:
@@ -32,7 +40,12 @@ func _setup_collision() -> void:
     _wall(-2.77,3.13,4.38,5.935,-0.17,0.0)
     _wall(-1.0,1.0,-1.73,4.38,2.625,2.75)
     _wall(-2.77,3.13,4.38,5.935,2.625,2.75)
-    _wall(-1.16,-0.965,-1.74,4.38)
+    if arriving_car:
+        _wall(-1.16,-0.965,-1.74,CAR_AXIS-CAR_CLEARANCE)
+        _wall(-1.16,-0.965,CAR_AXIS+CAR_CLEARANCE,4.38)
+        _wall(-1.16,-0.965,CAR_AXIS-CAR_CLEARANCE,CAR_AXIS+CAR_CLEARANCE,1.98)
+    else:
+        _wall(-1.16,-0.965,-1.74,4.38)
     _wall(0.986,1.16,-1.74,4.38)
     _wall(-2.84,-0.755,4.205,4.38)
     _wall(0.30,3.20,4.205,4.38)
@@ -74,3 +87,22 @@ func _lighting() -> void:
     _bulb(Vector3(-1.65,2.06,-5.074),0.146,2.78,Color("f8ece0"),true)
     _bulb(Vector3(2.48,1.82,-4.76),0.073,2.22,Color("ffead5"),false)
     _bulb(Vector3(0.46,2.211,0.862),0.13,2.55,Color("dde9ff"),true)
+
+func _receive_car() -> void:
+    for label in ["Lift_A_Portal","Lift_A_Left","Lift_A_Right"]:
+        var part := model.find_child(label,true,false) as MeshInstance3D
+        part.hide()
+    # The upper plaster reveal is 38 mm wider than the lower steel frame.
+    # Back both side seams so grazing views cannot look into the shaft.
+    var enamel := StandardMaterial3D.new()
+    enamel.albedo_color = Color("c2c2bd")
+    enamel.roughness = 0.46
+    enamel.metallic = 0.14
+    for side in [-1,1]:
+        var strip := MeshInstance3D.new()
+        var trim := BoxMesh.new()
+        trim.size = Vector3(0.126,2.236,0.044)
+        trim.material = enamel
+        strip.mesh = trim
+        strip.position = Vector3(-1.054,1.112,-CAR_AXIS+side*0.568)
+        add_child(strip)

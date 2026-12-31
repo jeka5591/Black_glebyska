@@ -9,3 +9,13 @@ location/Entrance_*.png
 
 # Local desktop exports
 build/
+# Story scenes use the original embedded mesh textures.
+adventure/attic/Room_*.jpg
+adventure/attic/Room_*.png
+adventure/attic/Chestnut_Lite_*.jpg
+adventure/attic/Chestnut_Lite_*.png
+adventure/upper/Floor13_*.jpg
+adventure/upper/Floor13_*.png
+!adventure/attic/*.glb.import
+!adventure/upper/*.glb.import
+!adventure/sounds/*.ogg.import

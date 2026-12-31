@@ -1,0 +1,298 @@
+extends SceneTree
+## Exercise the same controls and collision path as the playable story.
+## Use --fixed-fps 60 --script res://tests/story_test.gd -- --demo-test
+const DT := 1.0/60.
+var app
+var story
+var street
+var actor: CharacterBody3D
+var checks := 0
+var failed := 0
+
+func _initialize() -> void:
+	if not "--demo-test" in OS.get_cmdline_user_args():
+		quit(2)
+		return
+	call_deferred("_test")
+
+func check(ok: bool, message: String) -> void:
+	checks += 1
+	if not ok:
+		failed += 1
+		push_error("%s   %s" % [message, str(actor.position) if actor else "-"])
+
+func key(code: Key) -> void:
+	for down in [true,false]:
+		var event := InputEventKey.new()
+		event.keycode = code
+		event.physical_keycode = code
+		event.pressed = down
+		root.push_input(event,true)
+
+func mouse(point: Vector2, button := MOUSE_BUTTON_LEFT) -> void:
+	for down in [true,false]:
+		var event := InputEventMouseButton.new()
+		event.button_index = button
+		event.position = point
+		event.pressed = down
+		root.push_input(event,true)
+
+func wait_steps(count: int, intent := Vector2.ZERO) -> void:
+	for i in count:
+		await physics_frame
+		story.step(intent,DT)
+
+func aim(point: Vector3) -> void:
+	var direction: Vector3 = (point-story.eye.global_position).normalized()
+	actor.rotation.y = atan2(-direction.x,-direction.z)
+	story.pitch = asin(direction.y)
+	story.eye.rotation.x = story.pitch
+
+func go(x: float, z: float, limit := 200, reachable := true) -> void:
+	var goal := Vector3(x,0,z)
+	for i in limit:
+		var delta := goal-actor.position
+		delta.y = 0.
+		if delta.length() < .012:
+			break
+		var local := actor.basis.inverse()*delta
+		await wait_steps(1,Vector2(local.x,local.z)*5.)
+	await wait_steps(9)
+	var residual := goal-actor.position
+	residual.y = 0
+	if reachable:
+		check(residual.length() < .065,"Cannot reach "+str(goal))
+	check(actor.is_on_floor(),"Lost the floor")
+	print("Target ",goal," actual ",actor.position)
+
+func pause() -> void:
+	var marker: float = story.elapsed
+	key(KEY_ESCAPE)
+	check(app.page == app.Page.PAUSE and not story.captured,"No pause")
+	await wait_steps(4)
+	check(is_equal_approx(story.elapsed,marker),"The timeline continued on pause")
+	key(KEY_ESCAPE)
+	check(app.page == app.Page.WALK and story.captured,"No resume")
+
+func _room(reverse := false) -> void:
+	check(story.stage == story.Stage.INTRO,"No opening cutscene")
+	var fixture := story.bedroom.model.get_node("Ceiling fixture") as MeshInstance3D
+	for i in fixture.mesh.get_surface_count():
+		check(not fixture.get_active_material(i).emission_enabled, "Bedroom lamp glows")
+	check(not story.bedroom.has_node("Lamp"), "Ceiling light still enabled")
+	var moon_energy: float = story.bedroom.get_node("WindowLight").light_energy
+	await wait_steps(45)
+	check(story.bedroom.sleeper.is_visible_in_tree(),"Missing Zhenya")
+	await pause()
+	await wait_steps(369)
+	check(story.stage == story.Stage.SLEEP and not story.bedroom.sleeper.is_visible_in_tree(),"Missing first-person view")
+	check(story.hud._action == "проснуться","Wake prompt")
+	key(KEY_E)
+	await wait_steps(95)
+	check(story.stage == story.Stage.BREAKFAST and not story.hud._black.visible,"Did not wake up")
+	key(KEY_E)
+	check(story.stage == story.Stage.BREAKFAST,"Can eat from bed")
+	await go(-.65,1.255)
+	aim(story.bedroom.DOOR)
+	check(story.room_action() == "выйти и покушать","Breakfast prompt")
+	key(KEY_E)
+	await wait_steps(60)
+	check(story.stage == story.Stage.MEAL and story.hud._black.color.a == 1.,"Breakfast not hidden")
+	await wait_steps(73)
+	check(story.stage == story.Stage.PREPARE,"Did not return to bedroom")
+	check(is_equal_approx(moon_energy,story.bedroom.get_node("WindowLight").light_energy), "Breakfast switched to daylight")
+	check(story.room_action() == "собрать рюкзак", "The first item is not in view")
+	aim(story.bedroom.DOOR)
+	key(KEY_E)
+	check(story.stage == story.Stage.PREPARE,"Can skip both items")
+	if reverse:
+		key(KEY_R)
+		await go(-.458,.198)
+		aim(story.bedroom.SUIT)
+		key(KEY_E)
+		await wait_steps(90)
+		check(story.dressed and not story.packed and story.stage == story.Stage.PREPARE,"Must pack after changing")
+		key(KEY_R)
+		check(story.room_action() == "собрать рюкзак","Reset after changing")
+	await go(-.528,.773)
+	aim(story.bedroom.BAG)
+	key(KEY_E)
+	await wait_steps(109)
+	check(story.packed and not story.bedroom.bag.visible and not story.bedroom.books.visible,"Backpack still here")
+	if not reverse:
+		check(not story.dressed and story.stage == story.Stage.PREPARE,"One item unlocks exit")
+		await go(-.458,.198)
+		aim(story.bedroom.SUIT)
+		key(KEY_E)
+		await wait_steps(90)
+	check(story.dressed and not story.bedroom.uniform.visible,"Suit still on chair")
+	check(story.stage == story.Stage.LEAVE,"Door not ready")
+	await go(-.628,1.214)
+	aim(story.bedroom.DOOR)
+	key(KEY_E)
+	await wait_steps(80)
+	check(story.stage == story.Stage.TRAVEL and story.hud._black.color.a == 1.,"Car transition not covered")
+	check(story.sound.CLIPS["drive"].get_length() > 5.0,"Car sound too short")
+	await wait_steps(330)
+	check(story.stage == story.Stage.TOWN and not story.hud._black.visible,"Could not reach entrance")
+
+func _entry(keyboard := false) -> void:
+	street = story.street
+	check(street.phase == street.Phase.OUTSIDE,"Incorrect initial street phase")
+	check(story.world.background_color.v < .29,"Daytime at the entrance")
+	for dx in [-3700,18063]:
+		story.turn(Vector2(dx,dx))
+		check(absf(actor.rotation.y) < PI*.5 and signf(actor.rotation.y) == -signf(dx),"Can look backwards outside")
+		check(absf(story.eye.rotation.x)<.90,"Outdoor pitch")
+	key(KEY_R)
+	await wait_steps(90,Vector2.DOWN)
+	check(actor.position.z <= 5.681 and actor.is_on_floor(),"Can walk off the approach")
+	key(KEY_R)
+	await go(.185,.0,255,false)
+	check(actor.position.z > .19 and not street.place.entry_open,"Opened without code")
+	await go(.131,1.362)
+	key(KEY_E)
+	check(street.phase == street.Phase.KEYPAD and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE,"Panel disabled")
+	await pause()
+	check(Input.mouse_mode == Input.MOUSE_MODE_VISIBLE,"Lost the keypad mouse on resume")
+	for button in [KEY_1,KEY_9,KEY_4,KEY_0]:
+		key(button)
+	check(street.error > 0. and not street.place.entry_open,"Wrong code accepted")
+	await wait_steps(95)
+	check(street.digits.is_empty(),"Wrong code left on screen")
+	key(KEY_5)
+	key(KEY_C)
+	check(street.digits.is_empty(), "Clear key failed")
+	key(KEY_KP_1)
+	key(KEY_KP_9)
+	key(KEY_8)
+	key(KEY_BACKSPACE)
+	check(street.digits == "19","Keypad correction")
+	mouse(Vector2(50,90),MOUSE_BUTTON_RIGHT)
+	check(street.phase == street.Phase.OUTSIDE and not street.place.entry_open,"Cannot cancel keypad")
+	key(KEY_E)
+	if keyboard:
+		for button in [KEY_KP_1,KEY_9,KEY_5,KEY_KP_0]:
+			key(button)
+	else:
+		for digit in "1950":
+			var pixel: Vector2 = story.eye.unproject_position(street.signs.keypad[digit].global_position)
+			check(street.signs.at_point(story.eye,pixel,true) == digit,"Keypad projection "+digit)
+			mouse(pixel)
+	await wait_steps(112)
+	check(street.phase == street.Phase.ENTER and street.place.entry_open,"Correct code did not open door")
+	story.turn(Vector2(4420,0))
+	check(absf(actor.rotation.y)<PI*.5,"Turning unlocked before threshold")
+	actor.rotation.y = 0.
+	await go(.103,-1.23)
+	story.turn(Vector2(1320,0))
+	check(absf(actor.rotation.y)>2.6,"Still cannot turn in lobby")
+	await wait_steps(76)
+	check(street.phase == street.Phase.CALL and not street.place.entry_open,"Door left open")
+	await go(.11,-3.635,133)
+	await go(-1.70,-3.635,68,false)
+	check(actor.position.x>-.938 and not street.place.lift_open,"Walked into uncalled lift")
+	key(KEY_E)
+	await wait_steps(167)
+	check(street.phase == street.Phase.BOARD and street.place.lift_open,"Lift did not arrive")
+
+func _ride(keyboard := false) -> void:
+	await go(-1.81,-3.612,108)
+	key(KEY_E)
+	check(street.phase == street.Phase.PANEL,"Did not enter lift panel")
+	var wrong: Vector2 = story.eye.unproject_position(street.signs.floors["9"].global_position)
+	mouse(wrong)
+	check(street.phase == street.Phase.PANEL and street.error > 0.,"Wrong floor accepted")
+	mouse(Vector2(2,2),MOUSE_BUTTON_RIGHT)
+	key(KEY_E)
+	var correct: Vector2 = story.eye.unproject_position(street.signs.dest_button())
+	check(street.signs.at_point(story.eye,correct,false) == "13","Bad button 13 projection")
+	if keyboard:
+		key(KEY_1)
+		check(street.digits=="1" and street.phase==street.Phase.PANEL,"Did not wait for second digit")
+		key(KEY_KP_3)
+	else:
+		mouse(correct)
+	await wait_steps(157)
+	check(street.phase == street.Phase.RIDE and not street.place.lift_open,"Car moving with open doors")
+	var numbers := {1:true}
+	var last_height := 0.
+	var monotonic := true
+	for i in 517:
+		await wait_steps(1)
+		numbers[street.signs.number] = true
+		if i == 134:
+			await pause()
+		if story.carriage.position.y < last_height:
+			monotonic = false
+		last_height = story.carriage.position.y
+	check(monotonic and numbers.size() == 13,"Incomplete or decreasing floor counter "+str(numbers))
+	check(is_equal_approx(story.carriage.position.y,street.RISE),"Lift misaligned vertically")
+	await wait_steps(143)
+	check(street.phase == street.Phase.EXPLORE and street.place.lift_open,"Not on floor 13")
+	check(street.landing.is_visible_in_tree(),"Upper landing hidden")
+	var mirror = street.place.get_node("Mirror")
+	story.eye.look_at(mirror.glass.global_position)
+	mirror._process(DT)
+	check(mirror.target.render_target_update_mode == SubViewport.UPDATE_ALWAYS, "Missing mirror on floor 13")
+	check(mirror.reflected.global_position.y > street.RISE, "Reflection stuck downstairs")
+	check(not street.place.model.get_node("NightBlock").visible, "Facade travelled with cabin")
+	story.eye.rotation = Vector3(story.pitch,0.,0.)
+	check(absf(street.landing.position.z-street.landing.CAR_AXIS-street.Z)<.0001,"Doorway misaligned")
+	await go(.251,street.Z,167)
+	await go(-.34,street.Z+.45,108)
+	var door := street.landing.model.find_child("ServiceDoor",true,false) as Node3D
+	var closed := door.global_transform
+	for side in [-.435,-.122,.046]:
+		await go(side,street.Z+.25)
+		key(KEY_E)
+		mouse(Vector2(900,521))
+		await go(side,street.Z+1.55,98,false)
+		check(door.global_transform.is_equal_approx(closed),"Refuse door moved")
+		check(actor.position.z < street.Z+.633,"Passed through refuse door")
+	await go(-.173,street.Z-1.715,175)
+	await go(-1.61,street.Z-1.715,87,false)
+	check(actor.position.x>-.78,"Walked into second lift")
+	await go(-.23,street.Z-1.715)
+	await go(-.23,street.Z-4.34,192)
+	await go(2.611,street.Z-4.34,183)
+	await go(-2.218,street.Z-4.34,261)
+	key(KEY_R)
+	await wait_steps(18)
+	check(actor.is_on_floor() and street.phase == street.Phase.EXPLORE,"Reset skipped the landing")
+
+func _test() -> void:
+	app = load("res://Menu.tscn").instantiate()
+	root.add_child(app)
+	await process_frame
+	key(KEY_ENTER)
+	check(app.page == app.Page.LOADING,"No loading screen")
+	var limit := Time.get_ticks_msec()+180000
+	while app.page == app.Page.LOADING and Time.get_ticks_msec()<limit:
+		await process_frame
+	if app.page != app.Page.WALK or app.walk == null:
+		push_error("Story did not start")
+		quit(1)
+		return
+	story = app.walk
+	story.set_physics_process(false)
+	actor = story.visitor
+	var second := "--reverse" in OS.get_cmdline_user_args()
+	await _room(second)
+	if story.street != null:
+		await _entry(second)
+		if street.phase == street.Phase.BOARD:
+			await _ride(second)
+	key(KEY_ESCAPE)
+	key(KEY_DOWN)
+	key(KEY_ENTER)
+	await process_frame
+	check(app.page == app.Page.MAIN and app.walk == null,"Cannot return to menu")
+	print("Story: ",checks," checks, ",failed," failures")
+	app.free()
+	# The dummy mixer runs in wall time, independent of fixed physics ticks.
+	# Let its audio thread release the last playback buffers before shutdown.
+	var finish := Time.get_ticks_msec()+220
+	while Time.get_ticks_msec() < finish:
+		await process_frame
+	quit(1 if failed else 0)

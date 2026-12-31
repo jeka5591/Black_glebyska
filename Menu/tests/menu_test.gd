@@ -72,10 +72,10 @@ func _test():
 	click(menu.option_rect(0).get_center())
 	check(menu.page == menu.Page.LOADING, "Start walk")
 	await capture("Load")
-	var limit := Time.get_ticks_msec() + 60000
+	var limit := Time.get_ticks_msec() + 180000
 	while menu.page == menu.Page.LOADING and Time.get_ticks_msec() < limit:
 		await process_frame
-	check(menu.page == menu.Page.WALK and menu.walk != null, "Entrance loaded")
+	check(menu.page == menu.Page.WALK and menu.walk != null, "Story loaded")
 	if menu.page == menu.Page.WALK:
 		await capture("Play")
 		check(Input.mouse_mode == Input.MOUSE_MODE_CAPTURED, "Game mouse captured")

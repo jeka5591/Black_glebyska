@@ -1,17 +1,19 @@
 extends "res://Graphics.gd"
-## Main menu and local walkthrough. All hit boxes use the same canvas units as the art.
+## Main menu and story launcher. All hit boxes use the same canvas units as the art.
 
-const LOCATION := "res://location/Walk.tscn"
+const LOCATION := "res://adventure/Story.tscn"
 const PREFS := "user://menu.cfg"
 var walk: Node3D
 var hints_visible := true
 var pointer_choice := -1
 var use_prefs := true
+var _loading_time := 0.0
 
 func _ready() -> void:
 	set_process(false)
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	BOLD.set_fallbacks([LATIN])
+	LABEL.set_fallbacks([LATIN])
 	use_prefs = not "--demo-test" in OS.get_cmdline_user_args()
 	if use_prefs:
 		var config := ConfigFile.new()
@@ -29,6 +31,9 @@ func _save() -> void:
 
 func _draw() -> void:
 	if page == Page.WALK:
+		return
+	if page == Page.LOADING:
+		loading_screen(_loading_time)
 		return
 	if page != Page.PAUSE:
 		draw_rect(Rect2(0, 0, 1920, 1080), BACKDROP)
@@ -92,6 +97,7 @@ func _activate(index: int) -> void:
 			if index == 0:
 				_resume()
 			else:
+				walk.sound.stop_all()
 				walk.queue_free()
 				walk = null
 				_show_page(Page.MAIN)
@@ -160,6 +166,7 @@ func _input(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 
 func _load_location() -> void:
+	_loading_time = 0.0
 	progress = 0
 	if not ResourceLoader.exists(LOCATION) or ResourceLoader.load_threaded_request(LOCATION, "PackedScene") != OK:
 		_show_page(Page.ERROR)
@@ -167,16 +174,19 @@ func _load_location() -> void:
 	_show_page(Page.LOADING)
 
 # Only poll while loading. The menu redraws in response to input.
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	_loading_time += delta
+	queue_redraw()
 	var values: Array = []
 	var state := ResourceLoader.load_threaded_get_status(LOCATION, values)
 	if not values.is_empty():
-		progress = clampf(values[0], 0, 1)
-		queue_redraw()
+		progress = maxf(progress, clampf(values[0], 0, 1))
 	if state == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 		return
 	if state != ResourceLoader.THREAD_LOAD_LOADED:
 		_show_page(Page.ERROR)
+		return
+	if _loading_time < .78:
 		return
 	var scene := ResourceLoader.load_threaded_get(LOCATION) as PackedScene
 	if scene == null:

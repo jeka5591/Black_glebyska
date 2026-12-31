@@ -1,9 +1,10 @@
 extends Node3D
 ## Drop-in location. Positions are local to the threshold. Call the two setters to open or close.
-## The first lift is docked. No cabin travel or floor selection is simulated.
+## The car starts at the entrance. The story controller takes it to the upper landing.
 
 @export var light_fittings := true
 @export var solid_walls := true
+@export var night := false
 const LIFT_Y := 3.639
 const LIFT_TRACK := &"LiftDoors"
 var entry_open := false
@@ -12,6 +13,7 @@ var _angle := 0.0
 var _moving_panels: Array[Node3D] = []
 var _panel_bodies: Array[AnimatableBody3D] = []
 var _entry_body: AnimatableBody3D
+var _cabin_light: OmniLight3D
 @onready var model: Node3D = $Model
 @onready var _animator := model.get_node("AnimationPlayer") as AnimationPlayer
 @onready var _leaf := model.get_node("Leaf") as Node3D
@@ -116,11 +118,16 @@ func _make_collisions() -> void:
     _surface(shell,0.802,1.00,2.88,5.89,0.62,1.465)
     _surface(shell,-0.728,0.648,5.837,6.05,1.046,1.428)
     # Continuous car floor across the sill and an unobstructed 844 mm opening.
-    _surface(shell,-2.432,-0.99,3.082,4.19,-0.12,0.0)
-    _surface(shell,-2.445,-2.391,3.08,4.17,0.0,2.24)
-    _surface(shell,-2.43,-1.18,3.08,3.13,0.0,2.24)
-    _surface(shell,-2.43,-1.18,4.139,4.22,0.0,2.24)
-    _surface(shell,-2.43,-1.18,3.08,4.22,2.20,2.29)
+    var car := StaticBody3D.new()
+    car.name = "CarAndSill"
+    add_child(car)
+    _surface(car,-2.432,-0.99,3.082,4.19,-0.12,0.0)
+    _surface(car,-2.445,-2.391,3.08,4.17,0.0,2.24)
+    _surface(car,-2.43,-1.18,3.08,3.13,0.0,2.24)
+    _surface(car,-2.43,-1.18,4.139,4.22,0.0,2.24)
+    _surface(car,-2.43,-1.18,3.08,4.22,2.20,2.29)
+    _surface(car,-1.23,-0.976,3.072,LIFT_Y-0.422,0.0,2.24)
+    _surface(car,-1.23,-0.976,LIFT_Y+0.422,4.221,0.0,2.24)
     _entry_body = _moving(_leaf, Vector3(0.818,2.02,0.052), Vector3(-0.411,1.01,-0.043))
     for title in ["LiftALeft","LiftARight","Cabin/CarLeft","Cabin/CarRight"]:
         var node := model.get_node(title) as Node3D
@@ -130,7 +137,7 @@ func _make_collisions() -> void:
         else:
             _panel_bodies.append(_moving(node,Vector3(0.048,1.982,0.431),Vector3.ZERO))
 
-func _bulb(location: Vector3, energy: float, radius: float, color: Color, shadows: bool, specular := 0.48) -> void:
+func _bulb(location: Vector3, energy: float, radius: float, color: Color, shadows: bool, specular := 0.48) -> OmniLight3D:
     var point := OmniLight3D.new()
     point.position = location
     point.light_color = color
@@ -142,11 +149,30 @@ func _bulb(location: Vector3, energy: float, radius: float, color: Color, shadow
     point.shadow_normal_bias = 0.36
     point.light_specular = specular
     add_child(point)
+    return point
 
 func _make_lighting() -> void:
     _bulb(Vector3(0.711,2.285,-4.07), 0.49, 4.12, Color("fff3dc"),true)
     _bulb(Vector3(-0.60,1.84,-4.73), 0.063, 2.41, Color("ffefdd"), false)
     _bulb(Vector3(0.227,1.51,-0.23),0.09,1.82,Color("d8e9ff"),true)
-    _bulb(Vector3(-1.831,2.065,-3.646),0.285,2.78,Color("edf7ff"),true,0.2)
-    _bulb(Vector3(1.03,1.94,1.877),0.86,4.95,Color("e1e9ff"),true)
+    _cabin_light = _bulb(Vector3(-1.831,2.065,-3.646),0.285,2.78,Color("edf7ff"),true,0.2)
+    if night:
+        _bulb(Vector3(0.347,2.251,0.462),0.382,3.96,Color("ffdeaf"),true,0.29)
+        _bulb(Vector3(0.57,1.89,2.079),0.07,4.51,Color("cddaff"),false,0.16)
+    else:
+        _bulb(Vector3(1.03,1.94,1.877),0.86,4.95,Color("e1e9ff"),true)
     _bulb(Vector3(-0.429,1.34,0.051),0.032,0.141,Color("ff0e13"),false)
+
+func depart() -> void:
+    # Reuse the complete moving car, sill, mirror, door tracks and jambs.
+    # No other lower landing geometry or collision should ride with them.
+    assert(not lift_open and not lift_moving())
+    for item in model.get_children():
+        if item is Node3D and item.name not in [&"Cabin",&"LiftA",&"LiftALeft",&"LiftARight"]:
+            item.hide()
+    for item in get_children():
+        if item is OmniLight3D and item != _cabin_light:
+            item.hide()
+    if solid_walls:
+        $WallsAndFloor.collision_layer = 0
+        _entry_body.collision_layer = 0
