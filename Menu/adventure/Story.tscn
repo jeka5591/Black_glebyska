@@ -1,4 +1,4 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="Script" path="Story.gd" id="1_story"]
 [ext_resource type="PackedScene" path="attic/Bedroom.tscn" id="2_room"]
@@ -6,6 +6,9 @@
 [ext_resource type="PackedScene" path="upper/Floor13.tscn" id="4_upper"]
 [ext_resource type="Script" path="Hints.gd" id="5_hint"]
 [ext_resource type="Script" path="Foley.gd" id="6_foley"]
+
+[ext_resource type="Script" path="ReflectionActor.gd" id="7_body"]
+[ext_resource type="PackedScene" path="attic/Chestnut_Lite.glb" id="8_player"]
 
 [sub_resource type="Environment" id="Atmosphere"]
 resource_local_to_scene = true
@@ -57,6 +60,12 @@ current = true
 near = 0.036
 far = 27.0
 fov = 69
+
+[node name="ReflectionActor" type="Node3D" parent="Carriage/Visitor"]
+visible = false
+script = ExtResource("7_body")
+
+[node name="Zhenya" parent="Carriage/Visitor/ReflectionActor" instance=ExtResource("8_player")]
 
 [node name="Foley" type="Node" parent="."]
 script = ExtResource("6_foley")

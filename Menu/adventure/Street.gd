@@ -10,6 +10,8 @@ const HEIGHT_PER_FLOOR := 2.96
 const RISE := (DESTINATION - 1) * HEIGHT_PER_FLOOR
 const TRIP := 8.15
 const Z := -3.639
+# Leave the player's radius and a small margin in front of the inner doors.
+const SAFE_X := -1.405
 const PORCH := Vector3(.195,-.885,5.32)
 enum Phase { OUTSIDE, KEYPAD, UNLOCK, ENTER, CALL, OPEN, BOARD, PANEL, CLOSE, RIDE, ARRIVE, EXPLORE }
 
@@ -35,6 +37,7 @@ func setup(owner_game: Node3D) -> void:
 	place = game.entrance.instantiate()
 	place.night = true
 	game.carriage.add_child(place)
+	person.get_node("ReflectionActor").add_car_lighting(game.carriage)
 	var block := NightBlock.new()
 	block.name = "NightBlock"
 	place.model.add_child(block)
@@ -67,7 +70,7 @@ func cancel_inspection() -> void:
 	_inspect = false
 
 func can_turn() -> bool:
-	return not in_panel() and phase != Phase.UNLOCK and (phase != Phase.CLOSE or _pending)
+	return not in_panel() and phase != Phase.UNLOCK
 
 func limit_look(yaw_delta := 0.0) -> void:
 	if phase in [Phase.OUTSIDE,Phase.ENTER]:
@@ -161,7 +164,9 @@ func handle_panel_input(event: InputEvent) -> bool:
 		return true
 	if event is InputEventKey and event.pressed and not event.echo:
 		var key: int = event.physical_keycode if event.physical_keycode else event.keycode
-		if key >= KEY_0 and key <= KEY_9:
+		if phase == Phase.PANEL and key in [KEY_W,KEY_A,KEY_S,KEY_D,KEY_UP,KEY_LEFT,KEY_DOWN,KEY_RIGHT]:
+			_back()
+		elif key >= KEY_0 and key <= KEY_9:
 			choose(str(key-KEY_0))
 		elif key >= KEY_KP_0 and key <= KEY_KP_9:
 			choose(str(key-KEY_KP_0))
@@ -229,6 +234,9 @@ func _select_floor() -> void:
 	signs.press(signs.floors["13"],Vector3.RIGHT*.0017)
 	signs.destination(true)
 	game.sound.play("key",-6.)
+	# Drop the close-up immediately. Retain the walker's actual position,
+	# heading and pitch instead of teleporting to a fixed mark in the car.
+	game.stand(person.position,person.rotation.y,game.pitch)
 	_begin(Phase.CLOSE)
 
 func _gate(delta: float) -> void:
@@ -276,7 +284,6 @@ func _lift() -> void:
 	elif phase == Phase.CLOSE:
 		if clock >= .367 and not _pending:
 			_pending = true
-			game.stand(Vector3(-1.987,.001,Z+.139),-.837,-.025)
 			place.set_lift_open(false)
 			game.sound.play("slide",-10.)
 		elif _pending and not place.lift_moving():
@@ -320,7 +327,14 @@ func tick(intent: Vector2, delta: float) -> void:
 		if error == 0.0:
 			digits = ""
 			signs.show_code("")
-	if phase in [Phase.OUTSIDE,Phase.ENTER,Phase.CALL,Phase.OPEN,Phase.BOARD,Phase.EXPLORE]:
+	if phase in [Phase.CLOSE, Phase.RIDE, Phase.ARRIVE]:
+		# The capsule and car share a parent. Keep walking in the car's local
+		# frame, with the sill guarded until both pairs of doors have parted.
+		game.move(intent,delta,1.23)
+		if person.position.x > SAFE_X:
+			person.position.x = SAFE_X
+			person.velocity.x = minf(person.velocity.x,0.)
+	elif phase in [Phase.OUTSIDE,Phase.ENTER,Phase.CALL,Phase.OPEN,Phase.BOARD,Phase.EXPLORE]:
 		game.move(intent,delta,.76 if _inspect else 1.79)
 		if phase in [Phase.OUTSIDE,Phase.ENTER]:
 			# Restrict the approach to the actual steps and porch, even while
@@ -375,7 +389,7 @@ func _prompt() -> void:
 				goal = "Войти в кабину"
 		Phase.PANEL:
 			goal = "Выбрать 13-й этаж"
-			key_help = "Нажмите 13 на панели или наберите 13     ПКМ   Назад"
+			key_help = "Выберите 13 мышью или на клавиатуре     ПКМ   Назад"
 			if digits == "1":
 				extra = "Набрано   1"
 			if error > 0.:

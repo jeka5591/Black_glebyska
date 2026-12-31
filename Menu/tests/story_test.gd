@@ -198,6 +198,20 @@ func _entry(keyboard := false) -> void:
 
 func _ride(keyboard := false) -> void:
 	await go(-1.81,-3.612,108)
+	var body = actor.get_node("ReflectionActor")
+	aim(street.place.mirror.glass.global_position)
+	body._process(DT)
+	var visible_in_mirror: bool = body.visible and body.model.get_child_count() == 7
+	for part in body.model.get_children():
+		visible_in_mirror = visible_in_mirror and part.layers == body.LAYER
+	check(visible_in_mirror, "Zhenya missing from mirror")
+	check(story.eye.cull_mask & body.LAYER == 0, "Avatar in first person")
+	check(street.place.mirror.reflected.cull_mask & body.LAYER != 0, "Reflection excludes player")
+	check(body.model.global_basis.z.dot(-actor.global_basis.z) > .975, "Body faces wrong way")
+	actor.rotation.y = 0.
+	key(KEY_E)
+	key(KEY_W)
+	check(street.phase == street.Phase.BOARD and not story.eye.top_level, "Walking did not dismiss lift keypad")
 	key(KEY_E)
 	check(street.phase == street.Phase.PANEL,"Did not enter lift panel")
 	var wrong: Vector2 = story.eye.unproject_position(street.signs.floors["9"].global_position)
@@ -207,28 +221,49 @@ func _ride(keyboard := false) -> void:
 	key(KEY_E)
 	var correct: Vector2 = story.eye.unproject_position(street.signs.dest_button())
 	check(street.signs.at_point(story.eye,correct,false) == "13","Bad button 13 projection")
+	var before_press := actor.position
 	if keyboard:
 		key(KEY_1)
 		check(street.digits=="1" and street.phase==street.Phase.PANEL,"Did not wait for second digit")
 		key(KEY_KP_3)
 	else:
 		mouse(correct)
-	await wait_steps(157)
+	check(actor.position.is_equal_approx(before_press) and not story.eye.top_level, "Moved player on selection")
+	await wait_steps(46,Vector2.RIGHT)
+	check(actor.position.x > -1.5 and actor.position.x <= street.SAFE_X+.001,"Cannot walk along closing doors or escaped")
+	await wait_steps(57,Vector2.LEFT)
+	check(actor.position.x < -2.05 and actor.position.x > -2.20,"Back wall blocked too early or escaped through wall")
+	await wait_steps(54)
 	check(street.phase == street.Phase.RIDE and not street.place.lift_open,"Car moving with open doors")
 	var numbers := {1:true}
 	var last_height := 0.
 	var monotonic := true
+	var contained := true
+	var moves := [Vector2.RIGHT, Vector2.UP, Vector2.LEFT, Vector2.DOWN]
+	var lo := Vector2(INF,INF)
+	var hi := Vector2(-INF,-INF)
 	for i in 517:
-		await wait_steps(1)
+		var step_dir: Vector2 = moves[(i/60) % 4] if i < 480 else Vector2.ZERO
+		await wait_steps(1,step_dir)
+		var pos := Vector2(actor.position.x,actor.position.z)
+		lo = lo.min(pos)
+		hi = hi.max(pos)
+		contained = contained and absf(actor.position.y) < .02 and pos.x >= -2.19 and pos.x <= -1.40 and absf(pos.y-street.Z)<.31
 		numbers[street.signs.number] = true
 		if i == 134:
 			await pause()
 		if story.carriage.position.y < last_height:
 			monotonic = false
 		last_height = story.carriage.position.y
+	print("In-car bounds ",lo," to ",hi)
+	check(hi.x-lo.x>.65 and hi.y-lo.y>.5,"Cannot walk in both axes during ride")
+	check(contained,"Escaped the moving car")
 	check(monotonic and numbers.size() == 13,"Incomplete or decreasing floor counter "+str(numbers))
 	check(is_equal_approx(story.carriage.position.y,street.RISE),"Lift misaligned vertically")
-	await wait_steps(143)
+	var at_arrival := actor.position
+	await wait_steps(18,Vector2.UP)
+	check(actor.position.distance_to(at_arrival) > .18 and street.phase == street.Phase.ARRIVE,"Cannot walk as doors open")
+	await wait_steps(125)
 	check(street.phase == street.Phase.EXPLORE and street.place.lift_open,"Not on floor 13")
 	check(street.landing.is_visible_in_tree(),"Upper landing hidden")
 	var mirror = street.place.get_node("Mirror")
@@ -239,6 +274,7 @@ func _ride(keyboard := false) -> void:
 	check(not street.place.model.get_node("NightBlock").visible, "Facade travelled with cabin")
 	story.eye.rotation = Vector3(story.pitch,0.,0.)
 	check(absf(street.landing.position.z-street.landing.CAR_AXIS-street.Z)<.0001,"Doorway misaligned")
+	await go(-1.83,street.Z)
 	await go(.251,street.Z,167)
 	await go(-.34,street.Z+.45,108)
 	var door := street.landing.model.find_child("ServiceDoor",true,false) as Node3D
