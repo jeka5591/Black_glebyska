@@ -331,10 +331,7 @@ func tick(intent: Vector2, delta: float) -> void:
 	if phase in [Phase.CLOSE, Phase.RIDE, Phase.ARRIVE]:
 		# The capsule and car share a parent. Keep walking in the car's local
 		# frame, with the sill guarded until both pairs of doors have parted.
-		game.move(intent,delta,1.23)
-		if person.position.x > SAFE_X:
-			person.position.x = SAFE_X
-			person.velocity.x = minf(person.velocity.x,0.)
+		game.move(intent,delta,1.23,SAFE_X)
 	elif phase in [Phase.OUTSIDE,Phase.ENTER,Phase.CALL,Phase.OPEN,Phase.BOARD,Phase.EXPLORE]:
 		game.move(intent,delta,.76 if _inspect else 1.79)
 		if phase in [Phase.OUTSIDE,Phase.ENTER]:
@@ -390,7 +387,7 @@ func _prompt() -> void:
 				goal = "Войти в кабину"
 		Phase.PANEL:
 			goal = "Выбрать 13-й этаж"
-			key_help = "Выберите 13 мышью или на клавиатуре     ПКМ   Назад"
+			key_help = "Цифры или ЛКМ     WASD   Отойти     ПКМ   Назад"
 			if digits == "1":
 				extra = "Набрано   1"
 			if error > 0.:

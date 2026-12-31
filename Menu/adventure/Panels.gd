@@ -1,6 +1,8 @@
 extends Node3D
 ## Bind to the buttons in the original GLB. The plates, key legends and
 ## mounting hardware all stay in the model, including in the reflection.
+const POLISH := preload("CabinMetal.gdshader")
+const ENVIRONMENT_MAP := preload("CabinRadiance.png")
 const INTERCOM := Vector3(-.382,1.414,0.)
 const BUTTONS := Vector3(-1.408,1.192,-4.132)
 const CALL := Vector3(-.948,1.143,-4.136)
@@ -18,6 +20,7 @@ const TYPE := [
 	["01110","10001","10001","01110","10001","10001","01110"],
 	["01110","10001","10001","01111","00001","00010","01100"],
 ]
+var _metal: Array[Dictionary] = []
 var keypad := {}
 var floors := {}
 var _panel: MeshInstance3D
@@ -87,6 +90,42 @@ func attach(model: Node3D) -> void:
 	inside.set_surface_override_material(_surface(inside,"LED segments"), _material(Color("091db0")))
 	outside.set_surface_override_material(_surface(outside,"Ice blue LED"), _dark)
 	set_floor(1)
+	for piece: MeshInstance3D in model.get_node("Cabin").find_children("Car*","MeshInstance3D",false,false):
+		if piece.name.begins_with("CarKey_") or piece == inside:
+			_finish(piece)
+
+func _finish(piece: MeshInstance3D) -> void:
+	for i in piece.mesh.get_surface_count():
+		var base := piece.mesh.surface_get_material(i) as StandardMaterial3D
+		if base == null or base.resource_name not in ["Button rim","Turned chrome","Brushed stainless steel","Printed key legends"]:
+			continue
+		var steel := ShaderMaterial.new()
+		steel.shader = POLISH
+		steel.set_shader_parameter("fittings",ENVIRONMENT_MAP)
+		steel.set_shader_parameter("pivot_height",piece.position.y)
+		steel.set_shader_parameter("tint", base.albedo_color)
+		steel.set_shader_parameter("metalness",base.metallic)
+		if base.resource_name == "Brushed stainless steel":
+			steel.set_shader_parameter("surface",base.albedo_texture)
+			steel.set_shader_parameter("relief",base.normal_texture)
+			steel.set_shader_parameter("brushed",true)
+			steel.set_shader_parameter("strength",.39)
+			steel.set_shader_parameter("rough",.457)
+		elif base.resource_name == "Printed key legends":
+			steel.set_shader_parameter("printed",true)
+			steel.set_shader_parameter("surface",base.albedo_texture)
+			steel.set_shader_parameter("strength",.48)
+			steel.set_shader_parameter("rough",base.roughness)
+		else:
+			steel.set_shader_parameter("strength",.88 if base.resource_name == "Turned chrome" else .671)
+			steel.set_shader_parameter("rough",base.roughness)
+		_metal.append({"mesh":piece,"surface":i,"shader":steel})
+
+func polish(enabled: bool) -> void:
+	# Printed faces use their existing ink texture. The separately animated
+	# selected-floor halo and the painted operator icon stay independent.
+	for part in _metal:
+		part.mesh.set_surface_override_material(part.surface,part.shader if enabled else null)
 
 func unlock() -> void:
 	_panel.set_surface_override_material(_reader,_material(Color("5bffab")))

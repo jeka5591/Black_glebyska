@@ -43,6 +43,7 @@ func configure(game: Node3D, video: Settings) -> void:
 			if source.name == &"ThroughBlinds":
 				source.visible = v[1] > 0
 	if game.street != null:
+		game.street.signs.polish(v[0] >= 2)
 		var mirror = game.street.place.mirror
 		mirror.reflected.cull_mask &= ~LAYER
 		mirror.target.size = MIRROR_SIZE[v[3]]

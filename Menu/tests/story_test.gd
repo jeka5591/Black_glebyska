@@ -201,6 +201,10 @@ func _mirror_preview() -> void:
 	var frozen: Transform3D = actor.global_transform
 	var time: float = street.clock
 	var lamp: Light3D = street.place._cabin_light
+	var key_13: MeshInstance3D = street.signs.floors["13"]
+	var rim: int = street.signs._surface(key_13,"Turned chrome")
+	var steel := key_13.get_surface_override_material(rim) as ShaderMaterial
+	check(steel != null and steel.get_shader_parameter("fittings") == street.signs.ENVIRONMENT_MAP, "No cabin image on chrome")
 	check(mirror.reflected.cull_mask & story.scene_look.LAYER == 0, "Recursive screen effect in the mirror")
 	check(mirror.target.size == Vector2i(700,1176), "Default reflection resolution")
 	key(KEY_ESCAPE)
@@ -212,10 +216,12 @@ func _mirror_preview() -> void:
 	check(mirror.target.render_target_update_mode == SubViewport.UPDATE_ONCE, "Paused mirror not refreshed after resize")
 	key(KEY_RIGHT)
 	check(mirror.target.size == Vector2i(350,588) and not lamp.shadow_enabled, "Low graphics did not apply to car")
+	check(key_13.get_surface_override_material(rim) == null, "Low profile keeps the steel pass")
 	await wait_steps(3,Vector2.UP)
 	check(actor.global_transform.is_equal_approx(frozen) and is_equal_approx(street.clock,time), "Video options changed player or lift state")
 	key(KEY_LEFT)
 	key(KEY_LEFT)
+	check(steel != null and key_13.get_surface_override_material(rim) == steel, "Chrome not restored after changing profile")
 	check(lamp.shadow_enabled and mirror.target.size == Vector2i(700,1176), "Original shadows or mirror not restored")
 	key(KEY_ESCAPE)
 	key(KEY_ESCAPE)
@@ -257,7 +263,10 @@ func _ride(keyboard := false) -> void:
 	else:
 		mouse(correct)
 	check(actor.position.is_equal_approx(before_press) and not story.eye.top_level, "Moved player on selection")
-	await wait_steps(46,Vector2.RIGHT)
+	await wait_steps(38,Vector2.RIGHT)
+	var at_door: float = story._foot
+	await wait_steps(8,Vector2.RIGHT)
+	check(is_equal_approx(story._foot,at_door), "Footsteps at closed door while blocked")
 	check(actor.position.x > -1.5 and actor.position.x <= street.SAFE_X+.001,"Cannot walk along closing doors or escaped")
 	await wait_steps(57,Vector2.LEFT)
 	check(actor.position.x < -2.05 and actor.position.x > -2.20,"Back wall blocked too early or escaped through wall")

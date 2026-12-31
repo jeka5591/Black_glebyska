@@ -19,3 +19,4 @@ adventure/upper/Floor13_*.png
 !adventure/attic/*.glb.import
 !adventure/upper/*.glb.import
 !adventure/sounds/*.ogg.import
+!adventure/CabinRadiance.png.import

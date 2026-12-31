@@ -161,7 +161,7 @@ func step(intent: Vector2, delta: float) -> void:
 			return
 	_room_prompt()
 
-func move(intent: Vector2, delta: float, speed: float) -> void:
+func move(intent: Vector2, delta: float, speed: float, max_x := INF) -> void:
 	var input := Vector3(intent.x,0,intent.y).limit_length()
 	var motion := visitor.basis * input * speed
 	visitor.velocity.x = move_toward(visitor.velocity.x,motion.x,delta*13.0)
@@ -169,6 +169,10 @@ func move(intent: Vector2, delta: float, speed: float) -> void:
 	visitor.velocity.y = -1.0 if visitor.is_on_floor() else visitor.velocity.y - delta*12.0
 	var old := visitor.position
 	visitor.move_and_slide()
+	# Count steps only after the closed sill has stopped forward motion.
+	if visitor.position.x > max_x:
+		visitor.position.x = max_x
+		visitor.velocity.x = minf(visitor.velocity.x,0.)
 	var dist := Vector2(visitor.position.x-old.x,visitor.position.z-old.z).length()
 	if visitor.is_on_floor():
 		_foot += dist
