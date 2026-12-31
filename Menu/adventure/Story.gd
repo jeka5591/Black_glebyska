@@ -3,6 +3,7 @@ extends Node3D
 ## All timelines advance in physics time so Esc freezes a transition mid-cut.
 const Video := preload("../VideoSettings.gd")
 const SceneLook := preload("SceneLook.gd")
+const Body := preload("ReflectionActor.gd")
 const Street := preload("Street.gd")
 const Bedroom := preload("attic/Bedroom.gd")
 const Hints := preload("Hints.gd")
@@ -18,6 +19,7 @@ enum Stage { INTRO, SLEEP, WAKE, BREAKFAST, MEAL, PREPARE, PACKING, DRESSING, LE
 @onready var bedroom: Bedroom = $Bedroom
 @onready var carriage: Node3D = $Carriage
 @onready var visitor: CharacterBody3D = $Carriage/Visitor
+@onready var reflection: Body = $Carriage/Visitor/ReflectionActor
 @onready var eye: Camera3D = $Carriage/Visitor/Eye
 @onready var hud: Hints = $Hints/Interface
 @onready var sound: Foley = $Foley
@@ -36,7 +38,7 @@ var _foot := 0.0
 var _step := 0
 var _sleep_yaw := 0.0
 var _sleep_pitch := 0.0
-var _last_look := Vector3.ZERO
+var _pillow_basis := Basis.IDENTITY
 
 func _ready() -> void:
 	eye.add_child(scene_look)
@@ -157,7 +159,10 @@ func step(intent: Vector2, delta: float) -> void:
 		Stage.TRAVEL:
 			_travel()
 		Stage.TOWN:
+			var old := visitor.position
 			street.tick(intent,delta)
+			if not eye.top_level:
+				reflection.gait.track_step(visitor.position-old,delta,(_step%2)+_foot/Body.Gait.STEP)
 			return
 	_room_prompt()
 
@@ -176,8 +181,9 @@ func move(intent: Vector2, delta: float, speed: float, max_x := INF) -> void:
 	var dist := Vector2(visitor.position.x-old.x,visitor.position.z-old.z).length()
 	if visitor.is_on_floor():
 		_foot += dist
-		if _foot > .73:
-			_foot -= .73
+		var length := Body.Gait.STEP if stage == Stage.TOWN else .73
+		if _foot >= length:
+			_foot -= length
 			_step += 1
 			sound.play("step",-14.5 if stage == Stage.TOWN else -17.,.89 + .041*(_step % 5))
 
@@ -189,6 +195,7 @@ func view(point: Vector3, target: Vector3, degrees: float, roll := 0.) -> void:
 	eye.fov = degrees
 
 func stand(point: Vector3, yaw: float, look_down: float, degrees := 69.) -> void:
+	reflection.gait.reset()
 	visitor.position = point
 	visitor.rotation = Vector3(0,yaw,0)
 	visitor.velocity = Vector3.ZERO
@@ -209,24 +216,31 @@ func _intro() -> void:
 			Vector3(.29,1.037,-.252).lerp(Vector3(.724,.888,.133),t),60.-6.*t)
 	else:
 		var t := smoothstep(1.32,6.34,elapsed)
-		view(Vector3(.206,1.340,.368).lerp(Vector3(.388,1.218,.487),t),
-			Vector3(.895,.818,.603).lerp(Vector3(.940,.807,.711),t),38.-5.2*t,-.043)
+		view(Vector3(.146,1.242,1.027).lerp(Vector3(.34,1.161,.898),t),
+			Vector3(.971,.831,.622).lerp(Vector3(1.012,.817,.697),t),38.-5.2*t,-.035)
 
 func _pillow_view() -> void:
-	var origin := Vector3(.857,.923,.785)
-	var dir := (Vector3(-.718,1.59,.131)-origin).normalized()
+	var origin := Bedroom.PILLOW
+	var dir := Vector3(1.,.303,-.129).normalized()
 	var right := dir.cross(Vector3.UP).normalized()
 	dir = dir.rotated(right,_sleep_pitch).rotated(Vector3.UP,_sleep_yaw)
-	_last_look = origin + dir*1.83
-	view(origin,origin+dir,69.,.103)
+	view(origin,origin+dir,69.,-.475)
+	_pillow_basis = eye.global_basis
 
 func _wake() -> void:
 	hud.blackout(0.)
-	var t := smoothstep(.0,1.35,elapsed)
-	var pos := Vector3(.857,.923,.785).lerp(Bedroom.FEET + Vector3.UP*HEIGHT,t)
-	pos.y += .127*sin(t*PI)
-	var aim := _last_look.lerp(Bedroom.DOOR,t)
-	view(pos,aim,69.,.103*(1.-t))
+	var t := smoothstep(.0,1.49,elapsed)
+	var upright := Bedroom.FEET + Vector3.UP*HEIGHT
+	var pos := Bedroom.PILLOW.lerp(upright,t)
+	pos.y += .199*sin(t*PI)
+	# Roll upright and look past the window, even if the player looked
+	# around on the pillow. A shortest-arc rotation can flip mid-turn here.
+	var start := -_pillow_basis.z
+	var end := (Bedroom.DOOR-upright).normalized()
+	var yaw := lerpf(atan2(-start.x,-start.z),atan2(-end.x,-end.z),t)
+	var tilt := lerpf(asin(start.y),asin(end.y),t)+.297*sin(t*PI)
+	var look := Basis(Vector3.UP,yaw) * Basis(Vector3.RIGHT,tilt)
+	eye.global_transform = Transform3D(look*Basis(Vector3.BACK,-.475*(1.-t)),pos)
 	if t >= 1.0:
 		bedroom.get_up()
 		reset_to_door()
@@ -328,11 +342,11 @@ func interact() -> void:
 func _room_prompt() -> void:
 	var prompt := room_action()
 	var goal := ""
-	var keys := ""
+	var keys := Hints.NONE
 	if stage == Stage.BREAKFAST and prompt == "":
 		goal = "Подойти к двери"
 		if elapsed < 6.0:
-			keys = "WASD   Ходьба         Мышь   Осмотр"
+			keys = Hints.MOVE
 	if stage == Stage.LEAVE and prompt == "":
 		goal = "Вернуться к двери"
 	var aiming := stage in [Stage.BREAKFAST,Stage.PREPARE,Stage.LEAVE]

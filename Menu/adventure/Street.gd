@@ -1,5 +1,6 @@
 extends Node
 ## First-floor gate, physical panels, moving car and the upper landing.
+const Hints := preload("Hints.gd")
 const NightBlock := preload("NightBlock.gd")
 const Panels := preload("Panels.gd")
 const Entrance := preload("../location/Entrance.gd")
@@ -355,7 +356,7 @@ func _prompt() -> void:
 	var action := ""
 	var goal := ""
 	var extra := ""
-	var key_help := ""
+	var key_help := Hints.NONE
 	var aiming := phase in [Phase.OUTSIDE,Phase.ENTER,Phase.CALL,Phase.BOARD,Phase.OPEN]
 	match phase:
 		Phase.OUTSIDE:
@@ -366,9 +367,9 @@ func _prompt() -> void:
 		Phase.KEYPAD:
 			goal = "Домофон"
 			extra = "Код подъезда   1950"
-			key_help = "Цифры или ЛКМ     C   Сброс     ПКМ   Назад"
+			key_help = Hints.KEYPAD
 			if error > 0.:
-				key_help = "Неверный код. Попробуйте ещё раз"
+				key_help = Hints.WRONG_CODE
 		Phase.UNLOCK:
 			goal = "Дверь открыта"
 		Phase.ENTER:
@@ -387,11 +388,11 @@ func _prompt() -> void:
 				goal = "Войти в кабину"
 		Phase.PANEL:
 			goal = "Выбрать 13-й этаж"
-			key_help = "Цифры или ЛКМ     WASD   Отойти     ПКМ   Назад"
+			key_help = Hints.LIFT
 			if digits == "1":
 				extra = "Набрано   1"
 			if error > 0.:
-				key_help = "Жене нужен 13-й этаж"
+				key_help = Hints.WRONG_FLOOR
 		Phase.ARRIVE, Phase.EXPLORE:
 			if phase == Phase.ARRIVE or clock < 3.24:
 				goal = "13 этаж"

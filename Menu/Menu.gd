@@ -24,6 +24,7 @@ func _ready() -> void:
 			video.read(config)
 			if config.get_value("menu","fullscreen",false):
 				get_window().mode = Window.MODE_FULLSCREEN
+	mount_dialog()
 	get_window().focus_exited.connect(_focus_lost)
 
 func _save() -> void:
@@ -47,10 +48,8 @@ func _draw() -> void:
 		logo()
 		for i in ACTIONS.size():
 			option(i)
-	if page == Page.VIDEO:
-		video_dialog(walk != null)
-	elif page != Page.MAIN:
-		dialog()
+	if page != Page.MAIN and not (page == Page.VIDEO and walk != null):
+		draw_rect(Rect2(0,0,1920,1080),Color(BLACK,.32 if walk != null else .43))
 
 func _show_page(next: Page) -> void:
 	page = next
@@ -60,27 +59,27 @@ func _show_page(next: Page) -> void:
 	focus_row = KEYS.size() if page == Page.HELP else 0
 	mouse_filter = Control.MOUSE_FILTER_IGNORE if page == Page.WALK else Control.MOUSE_FILTER_STOP
 	mouse_default_cursor_shape = Control.CURSOR_ARROW
-	queue_redraw()
+	refresh_ui()
 
 func _focus_lost() -> void:
 	pressed = -1
 	pointer_choice = -1
 	if page == Page.WALK:
 		_pause()
-	queue_redraw()
+	refresh_ui()
 
 func _focus(index: int) -> void:
 	if page == Page.MAIN:
 		selected = index
 	else:
 		focus_row = index
-	queue_redraw()
+	refresh_ui()
 
 func _toggle_fullscreen() -> void:
 	var win := get_window()
 	win.mode = Window.MODE_WINDOWED if win.mode == Window.MODE_FULLSCREEN else Window.MODE_FULLSCREEN
 	_save()
-	queue_redraw()
+	refresh_ui()
 
 func _video_back() -> void:
 	_show_page(Page.PAUSE if walk != null else Page.OPTIONS)
@@ -94,7 +93,7 @@ func _adjust_video(row: int, step: int) -> void:
 	if walk != null:
 		walk.apply_video()
 	_save()
-	queue_redraw()
+	refresh_ui()
 
 func _activate(index: int, direction := 1) -> void:
 	match page:
@@ -147,7 +146,7 @@ func _hit(p: Vector2) -> int:
 func _pointer(event: InputEventMouse) -> void:
 	var index := _hit(event.position)
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if index >= 0 else Control.CURSOR_ARROW
-	if index >= 0:
+	if index >= 0 and index != (selected if page == Page.MAIN else focus_row):
 		_focus(index)
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		if event.pressed:
@@ -160,7 +159,7 @@ func _pointer(event: InputEventMouse) -> void:
 			if trigger:
 				var backwards := page == Page.VIDEO and event.position.x < dialog_row(index).end.x - 212.0 and event.position.x > dialog_row(index).end.x - 312.0
 				_activate(index,-1 if backwards else 1)
-		queue_redraw()
+		refresh_ui()
 
 func _input(event: InputEvent) -> void:
 	if page == Page.WALK:

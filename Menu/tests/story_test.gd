@@ -83,13 +83,22 @@ func _room(reverse := false) -> void:
 	var moon_energy: float = story.bedroom.get_node("WindowLight").light_energy
 	await wait_steps(45)
 	check(story.bedroom.sleeper.is_visible_in_tree(),"Missing Zhenya")
+	var face: Node3D = story.bedroom.sleeper.get_child(0)
+	check(face.global_basis.z.dot(Vector3.RIGHT) > .94,"Sleeper is not facing the wall")
+	check(face.global_basis.z.dot(face.global_position.direction_to(story.eye.global_position)) < 0., "Establishing shot shows face")
 	await pause()
-	await wait_steps(369)
+	await wait_steps(224)
+	check(face.global_basis.z.dot(-story.eye.global_basis.z) > .74, "Close-up is not behind Zhenya")
+	await wait_steps(145)
 	check(story.stage == story.Stage.SLEEP and not story.bedroom.sleeper.is_visible_in_tree(),"Missing first-person view")
 	check(story.hud._action == "проснуться","Wake prompt")
+	check(story.hud.panes.used == 1 and story.hud._key.visible, "Wake glass or E key is missing")
+	check(-story.eye.global_basis.z.x > .8, "Pillow camera faces away from the wall")
 	key(KEY_E)
 	await wait_steps(95)
 	check(story.stage == story.Stage.BREAKFAST and not story.hud._black.visible,"Did not wake up")
+	check(story.hud.panes.used == 4 and not story.hud._key.visible, "Goal and movement keycaps")
+	check(story.eye.global_basis.z.x > .8, "Camera did not turn towards the door")
 	key(KEY_E)
 	check(story.stage == story.Stage.BREAKFAST,"Can eat from bed")
 	await go(-.65,1.255)
@@ -102,6 +111,10 @@ func _room(reverse := false) -> void:
 	check(story.stage == story.Stage.PREPARE,"Did not return to bedroom")
 	check(is_equal_approx(moon_energy,story.bedroom.get_node("WindowLight").light_energy), "Breakfast switched to daylight")
 	check(story.room_action() == "собрать рюкзак", "The first item is not in view")
+	check(story.hud.panes.used == 2, "Packing list or action panel missing")
+	var title: String = story.hud.TASKS[1]
+	var width: float = story.hud._width(story.hud.NORMAL,title,29)
+	check(125.+width+25. < story.hud.panes.get_child(0).get_rect().end.x,"School uniform text overflows")
 	aim(story.bedroom.DOOR)
 	key(KEY_E)
 	check(story.stage == story.Stage.PREPARE,"Can skip both items")
@@ -153,11 +166,13 @@ func _entry(keyboard := false) -> void:
 	await go(.131,1.362)
 	key(KEY_E)
 	check(street.phase == street.Phase.KEYPAD and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE,"Panel disabled")
+	check(story.hud.panes.used == 5 and story.hud._shortcuts.size() == 3, "Keypad glass and shortcuts")
 	await pause()
 	check(Input.mouse_mode == Input.MOUSE_MODE_VISIBLE,"Lost the keypad mouse on resume")
 	for button in [KEY_1,KEY_9,KEY_4,KEY_0]:
 		key(button)
 	check(street.error > 0. and not street.place.entry_open,"Wrong code accepted")
+	check(story.hud.panes.used == 2 and story.hud._warning, "Glass keypad error did not replace controls")
 	await wait_steps(95)
 	check(street.digits.is_empty(),"Wrong code left on screen")
 	key(KEY_5)
@@ -248,9 +263,11 @@ func _ride(keyboard := false) -> void:
 	check(street.phase == street.Phase.BOARD and not story.eye.top_level, "Walking did not dismiss lift keypad")
 	key(KEY_E)
 	check(street.phase == street.Phase.PANEL,"Did not enter lift panel")
+	check(story.hud.panes.used == 5 and not story.hud._warning, "Missing elevator controls")
 	var wrong: Vector2 = story.eye.unproject_position(street.signs.floors["9"].global_position)
 	mouse(wrong)
 	check(street.phase == street.Phase.PANEL and street.error > 0.,"Wrong floor accepted")
+	check(story.hud.panes.used == 2 and story.hud._warning,"Invalid floor warning")
 	mouse(Vector2(2,2),MOUSE_BUTTON_RIGHT)
 	key(KEY_E)
 	var correct: Vector2 = story.eye.unproject_position(street.signs.dest_button())
@@ -272,6 +289,10 @@ func _ride(keyboard := false) -> void:
 	check(actor.position.x < -2.05 and actor.position.x > -2.20,"Back wall blocked too early or escaped through wall")
 	await wait_steps(54)
 	check(street.phase == street.Phase.RIDE and not street.place.lift_open,"Car moving with open doors")
+	check(story.hud.panes.used == 0 and not story.hud._key.visible, "Stale hints while moving")
+	check(body.gait.weight == 0., "Walking into the wall keeps the legs moving")
+	var animated := false
+	var still: float = body.gait.phase
 	var numbers := {1:true}
 	var last_height := 0.
 	var monotonic := true
@@ -283,18 +304,29 @@ func _ride(keyboard := false) -> void:
 		var step_dir: Vector2 = moves[(i/60) % 4] if i < 480 else Vector2.ZERO
 		await wait_steps(1,step_dir)
 		var pos := Vector2(actor.position.x,actor.position.z)
+		if body.gait.weight > .7 and not is_equal_approx(body.gait.phase,still):
+			body._process(DT)
+			var gait = body.gait
+			var moving_hand: Transform3D = gait.get_bone_pose(gait.FOREARM)
+			var moving_leg: Transform3D = gait.get_bone_pose(gait.SHIN)
+			if not moving_hand.is_equal_approx(Transform3D.IDENTITY) and not moving_leg.is_equal_approx(Transform3D.IDENTITY):
+				animated = true
 		lo = lo.min(pos)
 		hi = hi.max(pos)
 		contained = contained and absf(actor.position.y) < .02 and pos.x >= -2.19 and pos.x <= -1.40 and absf(pos.y-street.Z)<.31
 		numbers[street.signs.number] = true
 		if i == 134:
+			var before: float = body.gait.phase
 			await pause()
+			check(is_equal_approx(before,body.gait.phase),"Paused footsteps changed pose")
 		if story.carriage.position.y < last_height:
 			monotonic = false
 		last_height = story.carriage.position.y
 	print("In-car bounds ",lo," to ",hi)
 	check(hi.x-lo.x>.65 and hi.y-lo.y>.5,"Cannot walk in both axes during ride")
 	check(contained,"Escaped the moving car")
+	check(animated, "Moving player did not animate the hands and legs")
+	check(body.gait.weight == 0., "Vertical cabin travel was mistaken for a step")
 	check(monotonic and numbers.size() == 13,"Incomplete or decreasing floor counter "+str(numbers))
 	check(is_equal_approx(story.carriage.position.y,street.RISE),"Lift misaligned vertically")
 	var at_arrival := actor.position

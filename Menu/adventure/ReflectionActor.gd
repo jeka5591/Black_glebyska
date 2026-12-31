@@ -1,13 +1,15 @@
 extends Node3D
 ## A second instance of Zhenya's original standing mesh. The main view
 ## excludes this layer, while the planar camera sees it in the actual car.
+const Gait := preload("WalkCycle.gd")
 const LAYER := 1 << 18
 const EYES := Vector3(-.00625, 1.58625, .139)
-const NECK := Vector3(-.004,1.512,.021)
+const NECK := Gait.NECK
 const MIRROR_WALL := -3.131
 const PANEL_WALL := -4.139
 const REAR_WALL := -2.391
 const DOOR_PLANE := -1.179
+const CAR := Rect2(REAR_WALL,PANEL_WALL,DOOR_PLANE-REAR_WALL,MIRROR_WALL-PANEL_WALL)
 
 @onready var model: Node3D = $Zhenya
 @onready var player: CharacterBody3D = get_parent()
@@ -15,6 +17,7 @@ const DOOR_PLANE := -1.179
 var _head: Array[MeshInstance3D] = []
 var _rest: Array[Transform3D] = []
 var _scale := 1.0
+var gait := Gait.new()
 
 func _ready() -> void:
 	eye.cull_mask &= ~LAYER
@@ -26,6 +29,8 @@ func _ready() -> void:
 			if part.name.left(2).to_int() in [1,2,3]:
 				_head.append(part)
 				_rest.append(part.transform)
+	add_child(gait)
+	gait.attach(model)
 	# Resolve the final camera pose before the off-axis mirror is rendered.
 	process_priority = 60
 
@@ -40,18 +45,21 @@ func _process(_delta: float) -> void:
 	var pitch := clampf(asin(clampf(look.y,-1.,1.)),-.62,.49)
 	var nod := Basis(Vector3.RIGHT,-pitch)
 	var tilt := Transform3D(nod,NECK - nod*NECK)
-	for i in _head.size():
-		_head[i].transform = tilt * _rest[i]
 	var facing := Basis(Vector3.UP, yaw)
 	var offset := facing * (tilt * EYES) * _scale
 	var center := p - Vector3(offset.x, 0., offset.z)
 	if p.x < -1.35:
 		# The shoulders are wider than the walking capsule. Keep the coat
 		# tucked inside the car when the camera is right against a wall.
-		var size_x := .305*absf(facing.x.x) + .141*absf(facing.z.x)
-		var size_z := .305*absf(facing.x.z) + .141*absf(facing.z.z)
+		var width := .31+.062*gait.weight
+		var depth := .164+.144*gait.weight
+		var size_x := width*absf(facing.x.x) + depth*absf(facing.z.x)
+		var size_z := width*absf(facing.x.z) + depth*absf(facing.z.z)
 		center.x = clampf(center.x,REAR_WALL+size_x,DOOR_PLANE-size_x)
 		center.z = clampf(center.z,PANEL_WALL+size_z,MIRROR_WALL-size_z)
+	gait.pose(facing,center,CAR if p.x < -1.35 else Rect2())
+	for i in _head.size():
+		_head[i].transform = gait.head * tilt * _rest[i]
 	transform = player.transform.affine_inverse() * Transform3D(facing,center)
 
 func add_car_lighting(car: Node3D) -> void:

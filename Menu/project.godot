@@ -3,7 +3,7 @@ config_version=5
 [application]
 config/name="Black Glebyska"
 config/icon="res://icon.svg"
-config/version="0.4.0"
+config/version="0.4.1"
 boot_splash/show_image=false
 boot_splash/bg_color=Color(0.996, 0.216, 0.353, 1)
 run/main_scene="res://Menu.tscn"

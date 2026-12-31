@@ -18,18 +18,6 @@ const FLAT := Transform2D.IDENTITY
 var selected := 0
 var pressed := -1
 
-func panel(rect: Rect2, color: Color, radius: int = 0, border: int = 0, edge := BLACK):
-	if not radius and not border:
-		draw_rect(rect, color)
-		return
-	var box := StyleBoxFlat.new()
-	box.bg_color = color
-	box.set_corner_radius_all(radius)
-	box.corner_detail = 18
-	box.set_border_width_all(border)
-	box.border_color = edge
-	draw_style_box(box, rect)
-
 func shape(points: PackedVector2Array, color: Color):
 	draw_colored_polygon(points, color)
 	draw_polyline(points + PackedVector2Array([points[0]]),color,1.0,true)
@@ -42,9 +30,6 @@ func line(points: PackedVector2Array, color: Color, weight: float):
 func text_at(font: Font, value: String, p: Vector2, height: int, tint: Color, alignment := HORIZONTAL_ALIGNMENT_LEFT, w := -1.0):
 	var cap := 0.591 if font == TALL else 0.7
 	draw_string(font,p + Vector2(0,round(cap * height * 0.5)),value,alignment,w,height,tint)
-
-func centered(font: Font, value: String, p: Vector2, height: int, tint: Color):
-	text_at(font,value,p - Vector2(0.5 * font.get_string_size(value,HORIZONTAL_ALIGNMENT_LEFT,-1,height).x,0),height,tint)
 
 func word(font: Font, value: String, p: Vector2, height: int, color: Color, stroke := 0, edge := BLACK):
 	if stroke > 0:
@@ -168,40 +153,6 @@ func dialog_row(i: int) -> Rect2:
 		return Rect2(corner + Vector2(36,131+i*88),Vector2(715,76))
 	return Rect2(dialog_box().position + Vector2(40, 128 + i * 83), Vector2(730, 72))
 
-func dialog():
-	var box := dialog_box()
-	draw_rect(Rect2(0, 0, 1920, 1080), Color(BLACK, 0.64))
-	panel(Rect2(box.position + Vector2(0, 10), box.size), BLACK, 38)
-	panel(box, PAPER, 38, 4)
-	text_at(BOLD, TITLES[page], box.position + Vector2(56, 71), 42, BLACK)
-	for i in 3:
-		slant(Rect2(box.position + Vector2(674+i*24,51),Vector2(34,40)),CHERRY)
-	for i in range(ROWS[page].size()):
-		var r := dialog_row(i)
-		var is_key := page == Page.HELP and i < KEYS.size()
-		var is_pref := page == Page.OPTIONS and i == 0
-		var active := focus_row == i
-		var ink := Color.WHITE if active else BLACK
-		if pressed == i:
-			r.position.y += 3
-		var y := r.get_center().y
-		if not is_key:
-			panel(r, (Color("bd083b") if pressed == i else CHERRY) if active else PALE, 18)
-		if is_key or is_pref:
-			text_at(LABEL, ROWS[page][i], Vector2(r.position.x + 23, y), 30, ink)
-			if is_pref:
-				var x := r.end.x - 156
-				var fullscreen := get_window().mode == Window.MODE_FULLSCREEN
-				centered(LABEL, "Вкл" if fullscreen else "Выкл", Vector2(x, y), 29, ink)
-				arrow(Vector2(x - 118, y), ink, -1.0)
-				arrow(Vector2(x + 118, y), ink)
-			else:
-				var keycap := Rect2(r.end.x - 156, y - 25, 136, 50)
-				panel(keycap, BLACK, 13)
-				centered(LABEL if i in [1,3,4] else LATIN, KEYS[i], keycap.get_center(), 21 if i == 3 else 26, PAPER)
-		else:
-			centered(BOLD, ROWS[page][i], r.get_center(), 30, ink)
-
 func loading_screen(seconds: float) -> void:
 	draw_rect(Rect2(0,0,1920,1080),Color.BLACK)
 	var centre := Vector2(1819, 995)
@@ -210,34 +161,90 @@ func loading_screen(seconds: float) -> void:
 	draw_arc(centre,18,start,start+lerpf(1.37,5.7,progress),64,Color("ff5275"),4.0,true)
 	text_at(LABEL,"Загрузка",Vector2(1510,995),32,Color("faf4f6"),HORIZONTAL_ALIGNMENT_RIGHT,261.)
 
-func video_dialog(in_game: bool) -> void:
+# Draw labels on the final canvas above the glass. The menu illustration or
+# paused game is rendered first, so screen refraction can never warp the text.
+const Glass := preload("LiquidGlass.gd")
+const LIGHT_INK := Color("fffafd")
+const ACCENT := Color("ff759e")
+var panes := Glass.new(11)
+var _labels := Control.new()
+
+func mount_dialog() -> void:
+	add_child(panes)
+	_labels.name = "DialogLabels"
+	_labels.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_labels)
+	_labels.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_labels.draw.connect(_dialog_text)
+	refresh_ui()
+
+func _visual_row(i: int) -> Rect2:
+	var r := dialog_row(i)
+	if pressed == i:
+		r.position.y += 3.
+	return r
+
+func _key_box(row: Rect2) -> Rect2:
+	return Rect2(row.end.x-190.,row.get_center().y-27.,163.,54.)
+
+func refresh_ui() -> void:
+	queue_redraw()
+	var popup := page not in [Page.MAIN,Page.WALK,Page.LOADING]
+	panes.visible = popup
+	_labels.visible = popup
+	panes.reset()
+	if not popup:
+		return
+	panes.place(dialog_box(),52.,Glass.Kind.SHELL)
+	for i in ROWS[page].size():
+		var row := _visual_row(i)
+		if page == Page.HELP and i < KEYS.size():
+			panes.place(_key_box(row),21.,Glass.Kind.KEY)
+		else:
+			var style := Glass.Kind.SELECTED if focus_row == i else Glass.Kind.ROW
+			panes.place(row,26.,style,pressed == i)
+	_labels.queue_redraw()
+
+func _caption(font: Font, value: String, p: Vector2, height: int, centre := false, tint := LIGHT_INK) -> void:
+	if centre:
+		p.x -= .5*font.get_string_size(value,HORIZONTAL_ALIGNMENT_LEFT,-1,height).x
+	p.y += roundf(height*.35)
+	_labels.draw_string_outline(font,p,value,HORIZONTAL_ALIGNMENT_LEFT,-1,height,3,Color(BLACK,.46))
+	_labels.draw_string(font,p,value,HORIZONTAL_ALIGNMENT_LEFT,-1,height,tint)
+
+func _switch_value(value: String, anchor: Vector2, main := false) -> void:
+	for side: int in [-1,1]:
+		var a := anchor+Vector2(side*118.,0.)
+		_labels.draw_polyline([a+Vector2(-6*side,-11),a+Vector2(5*side,0),a+Vector2(-6*side,11)],LIGHT_INK,4.2,true)
+	_caption(BOLD if main else LABEL,value,anchor,28,true)
+
+func _dialog_text() -> void:
+	if not panes.visible:
+		return
 	var box := dialog_box()
 	var p := box.position
-	if not in_game:
-		draw_rect(Rect2(0,0,1920,1080),Color(BLACK,.65))
-	panel(Rect2(p+Vector2(0,10),box.size),BLACK,38)
-	panel(box,PAPER,38,4,BLACK)
-	text_at(BOLD,"Графика",p+Vector2(49,67),49,BLACK)
+	var graphics := page == Page.VIDEO
+	var title: String = "Графика" if graphics else TITLES[page]
+	_caption(BOLD,title,p+Vector2(51,67),47)
 	for i in 3:
-		slant(Rect2(p+Vector2(651+i*24,49),Vector2(32,42)),CHERRY)
-	for i in Video.TITLES.size():
-		var row := dialog_row(i)
-		var active := focus_row == i
-		var tint := Color.WHITE if active else BLACK
-		if pressed == i:
-			row.position.y += 3
+		var a := Vector2(box.end.x-127+i*23,p.y+49.)
+		_labels.draw_colored_polygon([a+Vector2(18,0),a+Vector2(31,0),a+Vector2(13,38),a+Vector2(0,38)],ACCENT)
+	for i in ROWS[page].size():
+		var row := _visual_row(i)
 		var center := row.get_center()
-		var bg := Color("bd083b") if active and pressed == i else CHERRY
-		if i >= Video.Row.RESET:
-			panel(row,bg if active else PALE,19)
-			centered(BOLD,Video.TITLES[i],center,27,tint)
-			continue
-		panel(row,bg if active else PALE,18)
-		text_at(BOLD if i == 0 else LABEL,Video.TITLES[i],Vector2(row.position.x+24,center.y),30,tint)
-		var anchor := Vector2(row.end.x-158,center.y)
-		arrow(anchor-Vector2(118,0),tint,-1.0,1.14)
-		arrow(anchor+Vector2(118,0),tint,1.0,1.14)
-		centered(BOLD if i == 0 else LABEL,video.display(i),anchor,28,tint)
-	var y := 697.
-	draw_circle(p+Vector2(52,y),6,CHERRY,true,-1,true)
-	text_at(LABEL,Video.TIPS[focus_row],p+Vector2(72,y),24,BLACK)
+		var value: String = ROWS[page][i]
+		var left := Vector2(row.position.x+29.,center.y)
+		if graphics and i < Video.Row.RESET:
+			_caption(BOLD if i == 0 else LABEL,value,left,30)
+			_switch_value(video.display(i),Vector2(row.end.x-159.,center.y),i == 0)
+		elif page == Page.OPTIONS and i == 0:
+			_caption(LABEL,value,left,30)
+			_switch_value("Вкл" if get_window().mode == Window.MODE_FULLSCREEN else "Выкл",Vector2(row.end.x-159.,center.y))
+		elif page == Page.HELP and i < KEYS.size():
+			_caption(LABEL,value,left,30)
+			_caption(LABEL if i in [1,3,4] else LATIN,KEYS[i],_key_box(row).get_center(),23 if i == 3 else 27,true)
+		else:
+			_caption(BOLD,value,center,27 if graphics else 30,true)
+	if graphics:
+		_labels.draw_circle(p+Vector2(55,697),6,ACCENT,true,-1,true)
+		_caption(LABEL,Video.TIPS[focus_row],p+Vector2(74,697),24)

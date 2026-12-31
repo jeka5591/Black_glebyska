@@ -5,7 +5,8 @@ const REST := preload("Rest.gdshader")
 const DOOR := Vector3(-1.492, 1.21, 1.305)
 const BAG := Vector3(-1.115, .29, .535)
 const SUIT := Vector3(-1.221, .802, .019)
-const PILLOW := Vector3(.963, .819, .717)
+const PILLOW := Vector3(1.144,.846,.737)
+const REST_Y := .798
 const FEET := Vector3(.127, .005, .656)
 const AFTER_BREAKFAST := Vector3(-.571, .005, 1.414)
 
@@ -67,17 +68,23 @@ func _build_room() -> void:
 	_box(bag_solid,Vector3(-1.151,.253,.54),Vector3(.322,.51,.346))
 
 func _lay_down() -> void:
-	# Local +Y along the bed towards the pillow, local +Z up. Never edit the GLB.
-	sleeper.transform = Transform3D(Basis(Vector3.LEFT, Vector3.BACK, Vector3.UP),
-		Vector3(1.015, .727, -.879))
+	# Rest on one side, facing the wood panelling (+X). Apply most of the
+	# roll to the shoulders and only the remainder at the base of the neck.
+	var bed := Basis(Vector3.LEFT, Vector3.BACK, Vector3.UP)
+	sleeper.transform = Transform3D(bed * Basis(Vector3.UP,-.88),Vector3(.992,REST_Y,-.874))
 	var neck := Vector3(-.004,1.512,.021)
-	var turn := Basis(Vector3.UP, .668)
+	var turn := Basis(Vector3.UP,-.80)
 	for part in sleeper.get_children():
-		if part.name.begins_with("07"):
-			part.position.y += .041
-			part.position.z -= .067
+		# This instance is under the quilt. Keep the standing copy intact.
+		if part.name.left(2).to_int() in [2,5,6,7]:
+			part.hide()
+		if part.name.begins_with("04"):
+			# The loose padded sleeves flatten against the mattress.
+			part.scale = Vector3(.65,1.,.79)
+			part.layers = 1 << 16
 		if not (part is MeshInstance3D) or part.name.left(2).to_int() > 3:
 			continue
+		part.layers = 1 << 16
 		part.transform = Transform3D(turn, neck - turn*neck) * part.transform
 		for surface in part.mesh.get_surface_count():
 			var base: Material = part.mesh.surface_get_material(surface)
@@ -87,12 +94,24 @@ func _lay_down() -> void:
 				part.set_surface_override_material(surface, eyelids)
 	blanket = BEDDING.new()
 	blanket.name = "Quilt"
+	blanket.layers = 1 << 16
 	$Sleeper.add_child(blanket)
+	# Cool window light reflected off the pillow and onto the curl edges.
+	var sky := OmniLight3D.new()
+	sky.name = "PillowBounce"
+	sky.position = Vector3(.704,1.128,.928)
+	sky.omni_range = .853
+	sky.omni_attenuation = .71
+	sky.light_energy = .118
+	sky.light_color = Color(.72,.824,1.)
+	sky.light_specular = .62
+	sky.light_cull_mask = 1 << 16
+	$Sleeper.add_child(sky)
 
 func breathe(delta: float) -> void:
 	_bedtime += delta
 	var inhale := sin(_bedtime*1.496 - 1.45)
-	sleeper.position.y = .727 + .0021*inhale
+	sleeper.position.y = REST_Y + .0021*inhale
 	blanket.material_override.set_shader_parameter("breath", inhale)
 
 func get_up() -> void:

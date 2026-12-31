@@ -16,7 +16,7 @@ void vertex() {
 
 void fragment() {
     vec2 weave = UV * vec2(0.90, 1.47);
-    float v = height_fraction;
+    float v = abs(height_fraction);
     vec3 cotton = vec3(0.21, 0.382, 0.407);
     vec3 border = vec3(0.78, 0.732, 0.615);
     vec3 navy = vec3(0.053, 0.162, 0.23);
