@@ -66,6 +66,12 @@ PERIMETER=.16
 for script in ('palette','profiles','shell','lift','joinery','apartments','utility','services'):
  run(script)
 apply()
+# This opening is a view into the refuse room only. Keep the leaf fixed
+# in the editor as well as in the Godot collision layout.
+door=objects['ServiceDoor']
+door.lock_location=(True,True,True)
+door.lock_rotation=(True,True,True)
+door.lock_scale=(True,True,True)
 root=bpy.data.objects.new('13 этаж',None)
 sc.collection.objects.link(root)
 root.empty_display_size=.15

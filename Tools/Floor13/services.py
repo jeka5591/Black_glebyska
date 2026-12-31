@@ -129,7 +129,7 @@ def chute():
    mesh(pts,[tuple(range(8)) if side<0 else tuple(range(7,-1,-1))],fern)
    tube(pts[1:-1],.008,fern,12)
   vs=[(x,y,z) for x in [-.161,.161] for y,z in profile]
-  mesh(vs,[(j+1,j+9,j+8,j) for j in range(len(profile)-1)],fern)
+  mesh(vs,[(j,j+8,j+9,j+1) for j in range(len(profile)-1)],fern)
   # Trim the separate cast lid so its back edge sits inside the lip.
   with local(0,-.324,.995,rot=rotate_x(-.489)):
    rounded(0,0,0,.286,.232,.023,.013,seal)

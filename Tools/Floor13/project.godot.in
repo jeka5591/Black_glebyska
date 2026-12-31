@@ -1,10 +1,17 @@
 config_version=5
 [application]
 config/name="13 этаж"
+config/icon="res://icon.svg"
+config/version="1.0.0"
+boot_splash/show_image=false
+boot_splash/bg_color=Color(0.134, 0.097, 0.077, 1)
+run/max_fps=60
 run/main_scene="res://Walk.tscn"
 [display]
 window/size/viewport_width=1280
 window/size/viewport_height=800
+window/size/window_width_override=1152
+window/size/window_height_override=720
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 [rendering]

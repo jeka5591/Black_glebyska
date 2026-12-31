@@ -1,0 +1,71 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="PackedScene" path="Floor13.tscn" id="1_place"]
+[ext_resource type="Script" path="Walk.gd" id="2_walk"]
+
+[sub_resource type="Environment" id="World"]
+background_mode = 1
+background_color = Color(0.045, 0.044, 0.041, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.869, 0.851, 0.809, 1)
+ambient_light_energy = 0.088
+tonemap_mode = 2
+
+[sub_resource type="CapsuleShape3D" id="Capsule"]
+radius = 0.22
+height = 1.72
+
+[sub_resource type="StyleBoxFlat" id="HintBackground"]
+content_margin_left = 18.0
+content_margin_top = 9.0
+content_margin_right = 18.0
+content_margin_bottom = 10.0
+bg_color = Color(0.045, 0.065, 0.064, 0.815)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[node name="Walk" type="Node3D"]
+script = ExtResource("2_walk")
+
+[node name="Location" parent="." instance=ExtResource("1_place")]
+
+[node name="Sky" type="WorldEnvironment" parent="."]
+environment = SubResource("World")
+
+[node name="Visitor" type="CharacterBody3D" parent="."]
+position = Vector3(0.56, 0.02, -0.36)
+floor_constant_speed = true
+floor_snap_length = 0.16
+floor_max_angle = 0.9
+
+[node name="Shape" type="CollisionShape3D" parent="Visitor"]
+shape = SubResource("Capsule")
+position = Vector3(0, 0.86, 0)
+
+[node name="Eye" type="Camera3D" parent="Visitor"]
+position = Vector3(0, 1.555, 0)
+current = true
+near = 0.074
+far = 28.0
+fov = 69.0
+
+[node name="Hints" type="CanvasLayer" parent="."]
+
+[node name="Action" type="Label" parent="Hints"]
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_top = -76.0
+offset_bottom = -32.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_colors/font_color = Color(0.965, 0.975, 0.955, 1.0)
+theme_override_styles/normal = SubResource("HintBackground")
+theme_override_font_sizes/font_size = 18
+horizontal_alignment = 1
+vertical_alignment = 1
+mouse_filter = 2

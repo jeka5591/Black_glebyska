@@ -38,16 +38,12 @@ def check_walk():
    assert hit and p.z>=-.0002,('Gap in floor',x,y,p)
    heights.append(p.z)
   assert max(heights)-min(heights)<.026
- leaf=objects['ServiceDoor']
- leaf.rotation_euler.z=-math.pi/2
- bpy.context.view_layer.update()
+ assert all(objects['ServiceDoor'].lock_rotation) and all(objects['ServiceDoor'].lock_location)
  for x in [-.45,-.295,-.115,.06]:
   for z in [.06,.21,.76,1.15,1.8]:
    hit,_=ray((x,1.454,z),(x,-.723,z))
-   assert hit is None,('Door opening',hit,x,z)
- leaf.rotation_euler.z=0
- bpy.context.view_layer.update()
- print('Clear lift hall, apartment corridor and service threshold')
+   assert hit=='ServiceDoor',('Missing service door',hit,x,z)
+ print('Clear lift hall and apartment corridor. Service door remains shut.')
 def check_pack():
  assert sc.name=='13 этаж' and objects['13 этаж'].type=='EMPTY'
  for name in ['Hydrant_PK13','GalleryDoor','Hopper','Louvre','RoofHatch','Notice','Shift_List','ServiceDoor']+['Meter_'+str(i) for i in range(1,5)]:
