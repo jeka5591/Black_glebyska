@@ -26,4 +26,12 @@ python Tools/Entrance/package_demo.py --out Entrance_Godot.zip
 ```sh
 godot --headless --path demo --import
 godot --headless --path demo --fixed-fps 60 --script "$PWD/Tools/Entrance/verify.gd"
+godot --headless --path demo --fixed-fps 60 --script "$PWD/Tools/Entrance/verify_mirror.gd"
 ```
+
+
+### Зеркало в Godot
+
+В игре открывайте `Entrance.tscn`. Файл `Entrance.glb` хранит геометрию и материалы. Сценарий `LiftMirror.gd` подменяет материал поверхности `Polished mirror` шейдером `LiftMirror.gdshader`. В отдельном `SubViewport` камера отражается относительно плоскости стекла, а границы стекла задают асимметричную проекцию. Слой 20 зарезервирован для самого зеркала, чтобы исключить повторную отрисовку его поверхности. Режим GL Compatibility поддерживается.
+
+При повороте камеры от зеркала, на паузе и при закрытой кабине для игрока в холле отражение не вычисляется. Проверка охватывает проекцию углов стекла, переходы между этими режимами и движение створок.

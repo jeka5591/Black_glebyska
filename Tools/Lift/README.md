@@ -10,3 +10,5 @@ blender -b --factory-startup --python-exit-code 1 -P build.py
 ```
 
 Первая команда создаёт текстуры, вторая записывает сцену Blender и GLB в локальную папку `output`. При повторном запуске файлы сборки заменяются. Чтобы сделать снимок, откройте полученную сцену в Blender и нажмите F12.
+
+Для Godot скопируйте [Lift.tscn](../../Models/Lift/Lift.tscn), `LiftMirror.gd` и `LiftMirror.gdshader` из `Models/Lift` рядом с полученным `Lift.glb`. В сцене есть источник света и отражение. Подробности в [описании зеркала](../Entrance#зеркало-в-godot).

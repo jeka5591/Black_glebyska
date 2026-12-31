@@ -33,6 +33,7 @@ func set_lift_open(value: bool) -> void:
     if value == lift_open:
         return
     lift_open = value
+    $Mirror.doors_shut = false
     var playback := _animator.current_animation_position if _animator.is_playing() else (-1.0)
     if value:
         _animator.play(LIFT_TRACK)
@@ -50,6 +51,7 @@ func entry_moving() -> bool:
 func _physics_process(delta: float) -> void:
     if _animator.is_playing():
         _animator.advance(delta)
+        $Mirror.doors_shut = not lift_open and not lift_moving()
     var t := 1.0 if entry_open else 0.0
     var previous := _angle
     _angle = move_toward(_angle, t, delta / 1.07)
@@ -128,7 +130,7 @@ func _make_collisions() -> void:
         else:
             _panel_bodies.append(_moving(node,Vector3(0.048,1.982,0.431),Vector3.ZERO))
 
-func _bulb(location: Vector3, energy: float, radius: float, color: Color, shadows: bool) -> void:
+func _bulb(location: Vector3, energy: float, radius: float, color: Color, shadows: bool, specular := 0.48) -> void:
     var point := OmniLight3D.new()
     point.position = location
     point.light_color = color
@@ -138,13 +140,13 @@ func _bulb(location: Vector3, energy: float, radius: float, color: Color, shadow
     point.shadow_enabled = shadows
     point.shadow_bias = 0.034
     point.shadow_normal_bias = 0.36
-    point.light_specular = 0.48
+    point.light_specular = specular
     add_child(point)
 
 func _make_lighting() -> void:
     _bulb(Vector3(0.711,2.285,-4.07), 0.49, 4.12, Color("fff3dc"),true)
     _bulb(Vector3(-0.60,1.84,-4.73), 0.063, 2.41, Color("ffefdd"), false)
     _bulb(Vector3(0.227,1.51,-0.23),0.09,1.82,Color("d8e9ff"),true)
-    _bulb(Vector3(-1.831,2.065,-3.646),0.68,2.78,Color("edf7ff"),true)
+    _bulb(Vector3(-1.831,2.065,-3.646),0.285,2.78,Color("edf7ff"),true,0.2)
     _bulb(Vector3(1.03,1.94,1.877),0.86,4.95,Color("e1e9ff"),true)
     _bulb(Vector3(-0.429,1.34,0.051),0.032,0.141,Color("ff0e13"),false)

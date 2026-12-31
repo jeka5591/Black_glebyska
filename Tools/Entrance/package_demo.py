@@ -8,8 +8,9 @@ parser=argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--out',type=Path,default=Path('Entrance_Godot.zip'))
 parser.add_argument('--models',type=Path,default=directory.parent.parent/'Models/Entrance')
 args=parser.parse_args()
-contents={name:args.models/name for name in ('Entrance.glb','Entrance.gd','Entrance.tscn','Walk.gd','Walk.tscn')}
+contents={name:args.models/name for name in ('Entrance.glb','Entrance.gd','Entrance.tscn','LiftMirror.gd','LiftMirror.gdshader','Walk.gd','Walk.tscn')}
 contents['project.godot']=directory/'project.godot.in'
+contents['Entrance.glb.import']=directory/'Entrance.glb.import.in'
 contents['README.txt']=directory/'Walk.txt'
 for src in contents.values():
  if not src.is_file():raise FileNotFoundError(src)

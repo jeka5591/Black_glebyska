@@ -1,9 +1,14 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="PackedScene" path="Entrance.glb" id="1_scene"]
 [ext_resource type="Script" path="Entrance.gd" id="2_script"]
+[ext_resource type="Script" path="LiftMirror.gd" id="3_mirror"]
 
 [node name="Entrance" type="Node3D"]
 script = ExtResource("2_script")
 
 [node name="Model" parent="." instance=ExtResource("1_scene")]
+
+[node name="Mirror" type="Node" parent="."]
+script = ExtResource("3_mirror")
+glass_path = NodePath("../Model/Cabin/CarMirror")
