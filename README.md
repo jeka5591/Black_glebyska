@@ -2,15 +2,23 @@
 
 ## Игра для Windows
 
-**[Скачать Black Glebyska для Windows 10 и 11, 64 бита](https://github.com/jeka5591/Black_glebyska/raw/refs/tags/windows-x64-v0.3.0/Black_Glebyska_Windows_x64.zip)** · ZIP, 98,5 МБ · версия 0.3.0
+**[Скачать Black Glebyska для Windows 10 и 11, 64 бита](https://github.com/jeka5591/Black_glebyska/raw/refs/tags/windows-x64-v0.4.0/Black_Glebyska_Windows_x64.zip)** · ZIP, 98,6 МБ · версия 0.4.0
 
 Распакуйте архив целиком и запустите `Black_Glebyska.exe`. Оставьте `Black_Glebyska.pck` рядом с программой. Устанавливать Godot не нужно. У сборки нет цифровой подписи.
+
+В лифте Женя отражается в зеркале и поворачивает голову вслед за камерой. **WASD** или стрелки позволяют отойти от панели и ходить по кабине во время поездки.
+
+В главном меню откройте **Настройки → Графика**. Во время игры нажмите **Esc → Графика**. Результат виден сразу, пока игра на паузе. По умолчанию выбрано высокое качество. На мощном ПК можно включить «Ультра».
+
+| Женя в зеркале | Настройки в паузе |
+| --- | --- |
+| [![Женя в кабине](Screenshots/Story/ZhenyaMirror.png)](Screenshots/Story/ZhenyaMirror.png) | [![Графика](Screenshots/Story/Preview.png)](Screenshots/Story/Graphics.png) |
 
 Нажмите «Играть». Глава начинается ночью в комнате Жени. Проснитесь, сходите поесть, соберите рюкзак и наденьте форму. После поездки на машине наберите **1950** на домофоне. Вызовите первый лифт слева, войдите в кабину и выберите **13** на панели. На верхней площадке можно дойти до квартир.
 
 Ходьба — **WASD** или стрелки. Осмотр — мышь. Действие — **E** или левая кнопка мыши. Цифры можно набирать на клавиатуре и на самих панелях. **Esc** открывает паузу.
 
-[Главное меню](https://github.com/jeka5591/Black_glebyska/blob/windows-x64-v0.3.0/Menu.png) · [Управление и исходники Godot](Menu) · [SHA-256](https://github.com/jeka5591/Black_glebyska/blob/windows-x64-v0.3.0/SHA256SUMS.txt)
+[Главное меню](https://github.com/jeka5591/Black_glebyska/blob/windows-x64-v0.4.0/Menu.png) · [Управление и исходники Godot](Menu) · [SHA-256](https://github.com/jeka5591/Black_glebyska/blob/windows-x64-v0.4.0/SHA256SUMS.txt)
 
 [Все кадры из игры](Screenshots/Story) · [Пробуждение](Screenshots/Story/Wake.png) · [Домофон](Screenshots/Story/Correct.png) · [Верхний холл в зеркале](Screenshots/Story/Mirror13.png) · [Прибытие](Screenshots/Story/Lift.png)
 
